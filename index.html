@@ -6,6 +6,7 @@
 <title>Camino al Millón</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f5d45">
+<script>(function(){var t='dark';try{t=localStorage.getItem('camino_theme')||'dark'}catch(e){}if(t!=='auto')document.documentElement.dataset.theme=t})()</script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -162,7 +163,17 @@ input,select{border-radius:14px;background:var(--card)}
 .toast{bottom:calc(96px + env(safe-area-inset-bottom));border-radius:999px;padding:10px 18px;box-shadow:0 10px 30px -10px rgba(0,0,0,.4)}
 .start{padding:34px 4px}
 .start h1{background:linear-gradient(120deg,#0d4d3a,#1f8a63 55%,#c9a227);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-1px}
-@media (prefers-color-scheme:dark){.start h1{background:linear-gradient(120deg,#7cf2b8,#ffd166);-webkit-background-clip:text;background-clip:text}}
+.start h1{background:linear-gradient(120deg,light-dark(#0d4d3a,#7cf2b8),light-dark(#1f8a63,#b9f5d6) 55%,light-dark(#c9a227,#ffd166));-webkit-background-clip:text;background-clip:text}
+:root[data-theme=dark] .hd{background:radial-gradient(420px 220px at 100% 0%,rgba(124,242,184,.14),transparent 70%),linear-gradient(150deg,#08291f,#0d4434 60%,#11573f)}
+.gear{position:absolute;right:12px;top:10px;z-index:2;width:40px;min-height:40px;padding:0;border-radius:50%;font-size:19px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);box-shadow:none}
+.hd>div.row:first-of-type{padding-right:50px}
+.toast{background:light-dark(#0c1f17,#1d3a2d);color:#fff;border:1px solid light-dark(transparent,#2c5541)}
+.stg h4{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.stg .seg button{min-height:44px;font-size:14px;border-radius:12px}
+.tog{display:flex;justify-content:space-between;align-items:center;width:100%;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:10px 2px;font-weight:600}
+.tog i{flex:none;width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;transition:background .2s}.tog i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .2s}
+.tog.on i{background:var(--j)}.tog.on i::after{left:21px}
+.stg .btns button{flex:1 1 45%}
 .log p{border-bottom:1px solid var(--line)}
 </style>
 <div class="wrap" id="app"><p style="padding:40px 10px">Cargando…</p></div>
@@ -488,7 +499,7 @@ function schedMus(){if(!AC||!musT)return;const st=60/120/2;while(musNext<AC.curr
 function startMusic(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();if(musT)return;if(!musG){musG=AC.createGain();musG.connect(AC.destination)}musG.gain.setValueAtTime(.9,AC.currentTime);musStep=0;musNext=AC.currentTime+.1;musT=setInterval(schedMus,50);schedMus()}catch(e){}}
 function stopMusic(){if(musT){clearInterval(musT);musT=null}try{if(musG&&AC)musG.gain.setTargetAtTime(0,AC.currentTime,.03)}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic();else if(musOn()&&AC&&AC.state!=='closed')startMusic()});
-function vib(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+function vib(p){try{if(localStorage.getItem('camino_vib')==='0')return}catch(e){}try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 function sfx(t){if(t==='bad')return;else if(t==='win')vib([30,30,30,30,80]);else vib(15);if(!sndOn())return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const seq={coin:[[988,.07],[1319,.14]],buy:[[660,.06],[990,.08]],bad:[[220,.15],[165,.2]],win:[[523,.1],[659,.1],[784,.1],[1047,.25]]}[t]||[];let tt=AC.currentTime;for(const[f,d]of seq){const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.06,tt);g.gain.exponentialRampToValueAtTime(.001,tt+d);o.connect(g);g.connect(AC.destination);o.start(tt);o.stop(tt+d);tt+=d*.9}}catch(e){}}
 function confetti(){if(RM)return;const box=document.createElement('div');box.className='conf';for(let i=0;i<40;i++){const p=document.createElement('i');p.style.left=Math.random()*100+'%';p.style.background=pick(['#7cf2b8','#ffd166','#ff6b4a','#1f8a63','#ffffff']);p.style.animationDelay=Math.random()*.4+'s';box.appendChild(p)}document.body.appendChild(box);setTimeout(()=>box.remove(),2600)}
 const perk=id=>!!(S&&S.ppl&&S.ppl[id]&&S.ppl[id].rel>=50);
@@ -908,6 +919,9 @@ const A={
   if(ch==='recesion'||ch==='dificil'){S.econ.phase='recesion';S.econ.cyc=.9}
   S.hist.push({m:0,nw:r2(netWorth())});shownNW=null;for(const[t,b]of TUT)queue.push({t,b});log(`Comienza la aventura de ${n}: 18 años, ${fmt(S.cash)} en la bolsa${ch!=='ninguno'?' · Reto: '+CHAL[ch].n:''}.`);tab='resumen'},
  mclose:()=>{queue.shift()},
+settings:()=>{if(!queue.some(q=>q.settings))queue.unshift({t:'⚙️ Ajustes',settings:1})},
+theme:d=>{try{localStorage.setItem('camino_theme',d.v)}catch(e){}if(d.v==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=d.v},
+vibt:()=>{let on=true;try{on=localStorage.getItem('camino_vib')!=='0';localStorage.setItem('camino_vib',on?'0':'1')}catch(e){}if(!on)vib(30)},
  myes:()=>{const f=cb;cb=null;queue.shift();if(f)f()},
  help:()=>queue.push({t:'Cómo jugar',b:HELP}),
  meet:()=>{const s=S;if(s.rel!=='soltero'||s.metM===s.m)return;s.metM=s.m;const p=clamp(.2+s.fel/400+prestige()/150+s.net/500,.1,.75);if(Math.random()<p){s.rel='saliendo';s.relLvl=45;addFel(6);log('💘 Conociste a alguien especial y empezaron a salir.','good');toast('💘 ¡Conociste a alguien!')}else toast('No hubo química esta vez. Intenta el próximo mes.')},
@@ -939,16 +953,16 @@ function render(){const app=$('app');
   <label class="lbl" for="a-name">Tu nombre</label><input id="a-name" maxlength="24" placeholder="Kevin">
     <label class="lbl" for="a-mode">Modo de juego</label><select id="a-mode"><option value="real">Realista — economía creíble, como la vida</option><option value="libre">Libre — más ganancias, menos castigos, sin quiebras</option></select>
   <label class="lbl" for="a-chal">Reto (opcional)</label><select id="a-chal">${Object.entries(CHAL).map(([k,c])=>`<option value="${k}">${c.n} — ${c.d}</option>`).join('')}</select>
-  <div class="btns"><button data-act="start">Empezar</button></div>
+  <div class="btns"><button data-act="start">Empezar</button><button class="sec" data-act="settings" style="flex:0 0 auto">⚙️ Ajustes</button></div>
   <div class="card" style="margin-top:22px"><h3>🏆 Récords</h3>${recordsHTML()}</div></div>`;$('ft')&&$('ft').remove();renderModal();return}
  const nw=netWorth(),gN=mileNext(),gV=mileGoal(),gP=milePrev(),p=gV?clamp((nw-gP)/(gV-gP)*100,0,100):100;
- let h=`<div class="hd"><div class="row"><b>${fecha(S.m)}</b><small>${esc(S.name)}${(S.gen||1)>1?' · Gen '+S.gen:''} · ${age()} años${S.retired?' · jubilado':''}</small></div>
+ let h=`<div class="hd"><button class="gear" data-act="settings" aria-label="Ajustes">⚙️</button><div class="row"><b>${fecha(S.m)}</b><small>${esc(S.name)}${(S.gen||1)>1?' · Gen '+S.gen:''} · ${age()} años${S.retired?' · jubilado':''}</small></div>
  <div class="famer">${S.brand?logoSVG(S.brand,22):''}<span>${S.brand?esc(S.brand.name)+' · ':''}⭐ ${fameLvl(S.fame)}</span><i><em style="width:${S.fame}%"></em></i></div>
  <small>Patrimonio neto${S.libre?' · Modo libre':''}${S.chal!=='ninguno'?' · Reto: '+CHAL[S.chal].n:''}</small><div class="big" id="nwv">${fmt(shownNW!==null&&!RM?shownNW:nw)}</div><div class="bar"><div style="width:${p}%"></div></div>
  <div class="row"><small>${gN?`🎯 Próxima meta: ${fmt(gV)} · ${p.toFixed(0)}%`:`👑 Superaste todas las metas · #${myRank()} del país`}</small><small>Efectivo <b>${fmt(S.cash)}</b></small></div>
  <div class="mini"><span>❤️ Felicidad <b>${Math.round(S.fel)}</b><i><em style="width:${S.fel}%"></em></i></span><span>💪 Salud <b>${Math.round(S.sal)}</b><i><em style="width:${S.sal}%"></em></i></span><span>🧘 Calma <b>${Math.round(100-S.est)}</b><i><em style="width:${100-S.est}%"></em></i></span></div>
  ${S.press.length?`<div class="news" data-act="tab" data-tab="noticias">📰 ${esc(S.press[0].t)}</div>`:''}
- ${S.card>0?`<div class="alert">💳 Tarjeta: ${fmt(S.card)} · se paga sola cuando tengas efectivo</div>`:''}</div>
+ ${S.card>0?`<div class="alert">💳 Tarjeta: ${fmt(S.card)} · se paga sola</div>`:''}</div>
  <nav class="tabs">${[['resumen','📊 Resumen'],['trabajo','💼 Trabajo'],['negocios','🏪 Negocios'],['mapa','🗺️ Mapa'],['vida','🧍 Vida'],['compras','🛍️ Compras'],['inv','📈 Inversiones'],['banco','🏦 Banco'],['mercado','💹 Mercados'],['noticias','📰 Noticias'],['hist','📜 Historial']].map(([k,n])=>`<button class="${tab===k?'on':''}" data-act="tab" data-tab="${k}">${n}</button>`).join('')}</nav>`;
  h+={resumen:vResumen,trabajo:vTrabajo,negocios:vNeg,mapa:vMapa,vida:vVida,compras:vCompras,inv:vInv,banco:vBanco,noticias:vNoticias,mercado:vMercado,hist:vHist}[tab]();
  const keep={};document.querySelectorAll('#app input[id],#app textarea[id]').forEach(el=>{keep[el.id]=el.value});
@@ -968,7 +982,7 @@ function vResumen(){const s=S,e=s.econ,R=s.last;
  <div class="card"><h3>Economía de Guatemala</h3><div class="kv"><span>Situación</span><b>${FASE[e.phase]}</b></div><div class="kv"><span>Inflación anual</span><b>${pct(e.infl)}</b></div><div class="kv"><span>Tasa líder (Banguat)</span><b>${pct(e.rate)}</b></div><div class="kv"><span>Índice bursátil</span><b>${e.px.toFixed(1)} <span class="${e.ret<0?'neg':'pos'}">(${e.ret>=0?'+':''}${pct(e.ret)})</span></b></div><div class="kv"><span>Tipo de cambio</span><b>Q${e.fx.toFixed(2)} por US$1</b></div><div class="kv"><span>Nivel de precios vs. inicio</span><b>+${pct(e.pi-1)}</b></div><div class="kv"><span>Gastos de vida (${lifeBy(s.life).n})</span><b>${fmt(lifeCost())}/mes</b></div></div>
  <div class="card"><h3>💾 Partidas guardadas</h3>${[1,2,3].map(n=>{const m=n===slotNum()?{name:s.name,f:fecha(s.m),nw:netWorth()}:slotMeta(n);return `<div class="kv" style="align-items:center"><span>Ranura ${n}${n===slotNum()?' · jugando':''}<br><span class="mut">${m?esc(m.name)+' · '+m.f+' · '+fmt(m.nw):'Vacía'}</span></span><button class="sec" ${n===slotNum()?'disabled':''} data-act="slot" data-n="${n}" style="flex:none">${n===slotNum()?'Actual':m?'Cargar':'Nueva'}</button></div>`}).join('')}<div class="btns"><button class="sec" data-act="expcode">📤 Respaldar</button><button class="sec" data-act="impcode">📥 Recuperar</button></div><p class="mut">El juego se guarda solo en este navegador. Respalda tu código para no perder tu partida si borras datos o cambias de celular.</p></div>
  <div class="card"><h3>🏆 Récords</h3>${recordsHTML()}</div>
- <div class="btns"><button class="sec" data-act="help">Cómo jugar</button><button class="sec" data-act="snd">${sndOn()?'🔊 Sonido':'🔇 Sin sonido'}</button><button class="sec" data-act="mus">${musOn()?'🎵 Música':'🎵 Sin música'}</button><button class="sec" data-act="newg">Nueva partida</button></div>`}
+ <div class="btns"><button class="sec" data-act="settings">⚙️ Ajustes</button><button class="sec" data-act="help">❓ Cómo jugar</button></div>`}
 function vTrabajo(){const s=S,pi=s.econ.pi;let h='<div class="card"><h3>Tu empleo</h3>';
  if(s.job){const J=jobBy(s.job.id);h+=`<div class="kv"><span>Puesto</span><b>${J.n}</b></div><div class="kv"><span>Salario bruto</span><b>${fmt(s.job.salary)}</b></div><div class="kv"><span>Neto (−IGSS −ISR)</span><b>${fmt(salaryNet(s.job.salary))}</b></div><div class="kv"><span>Tiempo en el puesto</span><b>${s.job.months} meses</b></div><div class="btns"><button class="sec" data-act="quit">Renunciar</button></div>`}
  else h+=s.retired?`<p class="mut">Estás jubilado.${s.exp>=240&&s.lastSal>0?` Recibes pensión de ${fmt(s.lastSal*.5)}/mes.`:' No cotizaste 20 años, así que no tienes pensión.'}</p>`:'<p class="mut">Sin empleo. Te dedicas de lleno a tus negocios (+5 de reputación en ellos).</p>';
@@ -1174,7 +1188,13 @@ function vNoticias(){const s=S,P=s.press.filter(p=>newsCat==='todo'||(newsCat===
  h+=`</div><div class="card"><h3>Tú en la prensa</h3><div class="kv"><span>Fama</span><b>${fameLvl(s.fame)} (${Math.round(s.fame)})</b></div><div class="kv"><span>Noticias sobre ti</span><b>${mine}</b></div><p class="mut">Los periódicos hablan de ti cuando abres negocios, compras megaproyectos, te casas, donas o te metes en problemas. Con poca fama, nadie se entera.</p></div>`;
  return h}
 function vHist(){return `<div class="card log"><h3>Historial</h3>${S.log.map(l=>`<p class="${l.k==='bad'?'neg':l.k==='good'?'pos':''}"><span>${fecha(l.m)}</span>${esc(l.t)}</p>`).join('')}</div>`}
-function renderModal(){const m=$('modal');const q=queue[0];if(!q){m.innerHTML='';return}
+const themeNow=()=>{try{return localStorage.getItem('camino_theme')||'dark'}catch(e){return 'dark'}};
+const vibOn=()=>{try{return localStorage.getItem('camino_vib')!=='0'}catch(e){return true}};
+function settingsHTML(){const t=themeNow(),tg=(act,on,lbl)=>`<button class="tog${on?' on':''}" data-act="${act}" role="switch" aria-checked="${on}"><span>${lbl}</span><i></i></button>`;
+ return `<div class="stg"><h4>Apariencia</h4><div class="seg">${[['dark','🌙 Oscuro'],['light','☀️ Claro'],['auto','📱 Automático']].map(([k,n])=>`<button class="${t===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
+ <h4>Sonido</h4>${tg('snd',sndOn(),'🔊 Efectos de sonido')}${tg('mus',musOn(),'🎵 Música')}${tg('vibt',vibOn(),'📳 Vibración')}
+ <h4>Partida</h4><div class="btns"><button class="sec" data-act="mclose" data-then="help">❓ Cómo jugar</button>${S?`<button class="sec" data-act="mclose" data-then="expcode">📤 Respaldar</button><button class="sec" data-act="mclose" data-then="impcode">📥 Recuperar</button><button class="sec" data-act="mclose" data-then="newg">🔄 Nueva partida</button>`:''}</div></div>`}
+function renderModal(){const m=$('modal');const q=queue[0];if(!q){m.innerHTML='';return}if(q.settings){m.innerHTML=`<div class="ov"><div class="md" role="dialog" aria-modal="true"><h2>⚙️ Ajustes</h2>${settingsHTML()}<div class="btns" style="margin-top:16px"><button data-act="mclose">Listo</button></div></div></div>`;return}
  const pa=q.av?PEOPLE.find(p=>p.id===q.av):null;m.innerHTML=`<div class="ov"><div class="md${q.html?' wide':''}" role="dialog" aria-modal="true">${pa?`<div class="mav">${avatar(pa,76)}</div>`:''}<h2>${esc(q.t)}</h2><div class="mb">${q.t==='Cómo jugar'||q.html?q.b:esc(q.b)}</div><div class="btns">${q.ch?q.ch.map((c,i)=>`<button ${i?'class="sec"':''} data-act="choice" data-i="${i}">${esc(c[0])}</button>`).join(''):q.confirm?'<button data-act="myes">Sí</button><button class="sec" data-act="mclose">Cancelar</button>':q.offer?'<button data-act="mclose" data-then="oyes">Aceptar oferta</button><button class="sec" data-act="mclose" data-then="ono">Rechazar</button>':'<button data-act="mclose">Entendido</button>'}</div></div></div>`}
 function drawChart(){const c=$('chart');if(!c)return;const w=c.clientWidth||300,h=c.clientHeight||180,dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
  const cs=getComputedStyle(document.body),ink=cs.color;const d=S.hist.map(x=>x.nw);g.font='12px Figtree,sans-serif';g.fillStyle=ink;

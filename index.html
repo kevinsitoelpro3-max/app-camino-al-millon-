@@ -9,8 +9,8 @@
 <script>(function(){var t='dark';try{t=localStorage.getItem('camino_theme')||'dark'}catch(e){}if(t!=='auto')document.documentElement.dataset.theme=t})()</script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/Figtree-0.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* VOICE: simulador serio pero cálido, como una libreta de cuentas de un emprendedor guatemalteco.
    IDEA: un billete de quetzal: verde profundo, guilloché, cifras grandes.
@@ -175,6 +175,7 @@ input,select{border-radius:14px;background:var(--card)}
 .tog.on i{background:var(--j)}.tog.on i::after{left:21px}
 .stg .btns button{flex:1 1 45%}
 .log p{border-bottom:1px solid var(--line)}
+.guide{background:linear-gradient(135deg,light-dark(#eafaf1,#123726),light-dark(#fffbea,#1d2c14));border-color:light-dark(#bfe8d1,#245a40)}
 </style>
 <div class="wrap" id="app"><p style="padding:40px 10px">Cargando…</p></div>
 <div class="toast" id="toast"></div>
@@ -281,7 +282,7 @@ const ITEMS={
  casapropia:{c:'hog',n:'Casa propia para vivir',p:900000,up:1200,joy:22,pr:6,dep:-.05,d:'Sin alquiler: tus gastos de vida bajan 40%'}};
 const ICAT={veh:'Vehículos',tec:'Tecnología',est:'Estilo',hog:'Hogar',lujo:'Lujo de magnate'};
 const TRIPS={concierto:{n:'Concierto',p:1200,joy:6,st:5,rel:4},cena:{n:'Cena en restaurante fino',p:900,joy:4,st:3,rel:6},antigua:{n:'Fin de semana en Antigua',p:2500,joy:10,st:10,rel:8},atitlan:{n:'Viaje a Atitlán y Semuc Champey',p:4500,joy:12,st:15,rel:10},cancun:{n:'Vacaciones en Cancún',p:12000,joy:18,st:25,rel:14},europa:{n:'Viaje por Europa',p:45000,joy:28,st:35,rel:20}};
-const SUBS={relaciones:{n:'Agencia de relaciones públicas',c:8000,d:'+Fama y suaviza los escándalos'},guardaesp:{n:'Guardaespaldas',c:15000,d:'Protege de extorsiones; −estrés'},danos:{n:'Seguro contra desastres',c:1200,d:'Cubre 80% de daños por desastres'},gym:{n:'Gimnasio',c:350,d:'+Salud'},seguro:{n:'Seguro médico privado',c:900,d:'Gastos médicos −70%'},clases:{n:'Clases de música o idiomas',c:600,d:'+Felicidad, −Estrés'},empleada:{n:'Ayuda doméstica',c:3500,d:'−Estrés'},contador:{n:'Contador para tus negocios',c:1500,d:'Evita multas de la SAT'},seguridad:{n:'Seguridad privada',c:2500,d:'Robos −70% en tus negocios'}};
+const SUBS={relaciones:{n:'Agencia de relaciones públicas',c:8000,d:'+Fama y suaviza los escándalos'},guardaesp:{n:'Guardaespaldas',c:15000,d:'Más tranquilidad: −estrés'},gym:{n:'Gimnasio',c:350,d:'+Salud'},seguro:{n:'Seguro médico privado',c:900,d:'El parto de tus hijos cuesta 70% menos'},clases:{n:'Clases de música o idiomas',c:600,d:'+Felicidad, −Estrés'},empleada:{n:'Ayuda doméstica',c:3500,d:'−Estrés'}};
 const FOCUS={duro:{n:'Trabajar duro',prod:1.08,st:18,rel:-3,fel:-6},equilibrio:{n:'Equilibrio',prod:1,st:0,rel:1,fel:0},descanso:{n:'Familia y descanso',prod:.93,st:-12,rel:4,fel:6}};
 const REL={soltero:'Sin pareja',saliendo:'Saliendo con alguien',novios:'Noviazgo',casados:'Casado'};
 const BODA={sencilla:{n:'Sencilla',c:25000,j:10},mediana:{n:'Mediana',c:60000,j:16},grande:{n:'Grande',c:150000,j:24}};
@@ -615,7 +616,7 @@ function familyStep(R){const s=S,pi=s.econ.pi;
   if(k.st==='uni'&&ag>=23&&!k.grad){k.grad=true;pressMe('Sociales',`Se gradúa ${k.n}, ${hijo} de ${s.name}`,'Terminó su carrera con honores.',1,30);queue.push({t:`🎓 ¡${k.n} se graduó!`,b:`Tu ${hijo} terminó la universidad. Como gerente sería de nivel experto y te cobraría poco.`,ch:[['Trabajar en tus negocios',()=>{k.st='trabaja';log(`👔 ${k.n} se unió a tu empresa.`)}],['Que haga su propio camino',()=>{k.st='indep'}]]});boost(10,.08)}
  }
  for(const[key,p]of Object.entries(s.par||{})){if(!p.alive)continue;const ag=parAge(p),nm=key==='mom'?'tu mamá':'tu papá';
-  if(ag>=60&&Math.random()<.004*(ag-55)/3){const c=r2((10000+Math.random()*40000)*pi*(s.subs.seguro?.5:1));queue.push({t:`🏥 ${nm[0].toUpperCase()+nm.slice(1)} necesita una operación`,b:`${nm[0].toUpperCase()+nm.slice(1)} tiene ${ag} años y el doctor recomienda operarse pronto. Cuesta ${fmt(c)}.`,ch:[[`Pagar la operación`,()=>{if(spend(c)){p.op=(p.op||0)+1;boost(6,.1);log(`🏥 Pagaste la operación de ${nm}.`)}}],['No puedo ahora',()=>{p.risk=(p.risk||0)+1;addFel(-8);addEst(6)}]]})}
+  if(false){const c=r2((10000+Math.random()*40000)*pi*(s.subs.seguro?.5:1));queue.push({t:`🏥 ${nm[0].toUpperCase()+nm.slice(1)} necesita una operación`,b:`${nm[0].toUpperCase()+nm.slice(1)} tiene ${ag} años y el doctor recomienda operarse pronto. Cuesta ${fmt(c)}.`,ch:[[`Pagar la operación`,()=>{if(spend(c)){p.op=(p.op||0)+1;boost(6,.1);log(`🏥 Pagaste la operación de ${nm}.`)}}],['No puedo ahora',()=>{p.risk=(p.risk||0)+1;addFel(-8);addEst(6)}]]})}
   if(false){p.alive=false;const her=r2((15000+Math.random()*40000)*pi);s.cash+=her;R.eventos+=her;addFel(-18);addEst(10);log(`🕊️ ${nm[0].toUpperCase()+nm.slice(1)} falleció a los ${ag} años.`,'bad');queue.push({t:'🕊️ Una pérdida en la familia',b:`${nm[0].toUpperCase()+nm.slice(1)} falleció a los ${ag} años, rodeado de su familia. Te dejó ${fmt(her)} y muchos recuerdos.`});pressMe('Sociales',`Fallece ${key==='mom'?'la madre':'el padre'} del empresario ${s.name}`,'Familiares y amigos lo acompañaron.',0,40)}}
  s.kids=s.kidsL.length}
 function finalScore(){const s=S,n=netWorth();return Math.max(0,Math.round(n/1000))+Object.keys(s.ach).length*100+Math.round(s.fel)*10+s.kids*200+((s.gen||1)-1)*500}
@@ -972,10 +973,17 @@ function render(){const app=$('app');
  drawChart();renderModal();mount3D();{const tp=$('totop');if(tp)tp.classList.toggle('show',window.scrollY>700)}
  {const ms=$('mscroll');if(ms){ms.scrollLeft=mapScroll[0];ms.scrollTop=mapScroll[1]}}
  const el=$('nwv');if(el&&shownNW!==null&&!RM&&Math.abs(shownNW-nw)>=1){const a=shownNW,t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/600);el.textContent=fmt(a+(nw-a)*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}shownNW=nw}
-function vResumen(){const s=S,e=s.econ,R=s.last;
+function nextStep(){const s=S,pi=s.econ.pi,shop=r2(BIZ.tienda.cost*pi);
+ const go=(t,l)=>`<button data-act="tab" data-tab="${t}" style="margin-top:10px;width:100%">${l}</button>`;
+ if(s.card>0&&s.cash>0)return['💳 Paga tu tarjeta','Tienes efectivo y una deuda de tarjeta que cobra 3.5% al mes. Págala en el Banco y te ahorras intereses.',go('banco','Ir al Banco')];
+ if(!s.job&&!s.biz.length&&!s.retired)return['💼 Consigue tu primer empleo','Sin ingresos, tus gastos de vida se van a la tarjeta. Aplica a un puesto: si no te aceptan, vuelve a intentar el mes siguiente.',go('trabajo','Buscar empleo')];
+ if(!s.biz.length&&s.cash<shop){const p=clamp(s.cash/shop*100,0,100);return['🏪 Ahorra para tu primer negocio',`Una tienda de barrio cuesta ${fmt(shop)}. Llevas ${fmt(s.cash)}.<div class="meter" style="margin-top:8px"><div style="width:${p}%"></div></div>`,'']}
+ if(!s.biz.length)return['🎉 ¡Ya puedes abrir tu primer negocio!',`Tienes ${fmt(s.cash)}. Abre una tienda de barrio u otro negocio y empieza a crecer.`,go('negocios','Abrir negocio')];
+ return null}
+function vResumen(){const s=S,e=s.econ,R=s.last;const ns=nextStep();
  const act=[['Efectivo',s.cash],['Ahorro',s.sav],['Plazo fijo',s.pf.reduce((a,d)=>a+d.amt,0)],['Acciones',stkVal()],['Bolsa GT',stocksVal()],['Empresas adquiridas',acqVal()],['Exportaciones en camino',s.exps.reduce((a,x)=>a+x.paid,0)],['Obras en construcción',s.devs.reduce((a,d)=>a+d.paid,0)],['Dólares',s.usd*e.fx],['Cripto',cryVal()],['Mercadería en camino',s.imports.reduce((a,m)=>a+m.paid,0)],['Propiedades',s.props.reduce((a,p)=>a+p.value,0)],['Negocios'+(s.ipo?' (tu 70%)':''),s.biz.reduce((a,b)=>a+bizValue(b),0)*ownShare()],['Pertenencias',s.items.reduce((a,i)=>a+i.value,0)]].filter(x=>x[1]>0);
  const deu=[['Préstamos',s.loans.reduce((a,l)=>a+l.bal,0)],['Tarjeta',s.card]].filter(x=>x[1]>0);
- return `<div class="card"><h3>Tu patrimonio en el tiempo</h3><div class="fig"><canvas id="chart"></canvas></div></div>
+ return `${ns?`<div class="card guide"><h3>${ns[0]}</h3><p class="mut" style="margin:0">${ns[1]}</p>${ns[2]}</div>`:''}<div class="card"><h3>Tu patrimonio en el tiempo</h3><div class="fig"><canvas id="chart"></canvas></div></div>
  ${R?`<div class="card"><h3>Último mes (${fecha(s.m-1)})</h3>${[['Salario o pensión',R.sal],['Bonos e indemnizaciones',R.bonos],['Negocios (después de ISR)',R.biz],['Gerentes',R.mgr],['Empresas adquiridas',R.acq],['Exportaciones',R.exp],['Desarrollos inmobiliarios',R.dev],['Franquicias',R.fran],['Administración corporativa',R.corp],['Rentas',R.renta],['Importaciones',R.imp],['Contratos municipales',R.contratos],['Intereses ganados',R.inter],['Estudios',R.edu],['Gastos de vida',R.vida],['Compras y servicios',R.estilo],['Pareja e hijos',R.familia],['Cuotas de préstamos',R.prest],['Intereses de tarjeta',R.tarjeta],['Eventos del mes',R.eventos]].filter(x=>Math.abs(x[1])>=.5).map(([k,v])=>`<div class="kv"><span>${k}</span>${sg(v)}</div>`).join('')}<div class="kv"><span><b>Resultado</b></span>${sg(R.total)}</div></div>`:''}
  <div class="card"><h3>Balance</h3><h4>Lo que tienes</h4>${act.map(([k,v])=>`<div class="kv"><span>${k}</span><b>${fmt(v)}</b></div>`).join('')||'<p class="mut">Nada aún.</p>'}
  ${deu.length?`<h4>Lo que debes</h4>${deu.map(([k,v])=>`<div class="kv"><span>${k}</span><b class="neg">${fmt(v)}</b></div>`).join('')}`:''}</div>
@@ -1138,7 +1146,7 @@ function vBanco(){const s=S,rate=persRate(),mp=maxPay();
  return h}
 function meterRow(n,v,good){return `<div class="kv"><span>${n}</span><b>${Math.round(v)}/100</b></div><div class="meter"><div style="width:${v}%;background:${good?'var(--j)':'var(--acc)'}"></div></div>`}
 function vVida(){const s=S,pi=s.econ.pi;
- let h=`<div class="card"><h3>Bienestar</h3>${meterRow('❤️ Felicidad',s.fel,true)}${meterRow('💪 Salud',s.sal,true)}${meterRow('😰 Estrés',s.est,false)}<div class="kv"><span>Productividad en tus negocios</span><b>${Math.round((s.prod||1)*100)}%</b></div><div class="kv"><span>Prestigio</span><b>${Math.round(prestige())}</b></div><p class="mut">Feliz y sano rindes más. Mucho estrés te enferma y aleja a tu pareja. La emoción de una compra se desvanece con los meses.</p></div>`;
+ let h=`<div class="card"><h3>Bienestar</h3>${meterRow('❤️ Felicidad',s.fel,true)}${meterRow('💪 Salud',s.sal,true)}${meterRow('🧘 Calma',100-s.est,true)}<div class="kv"><span>Productividad en tus negocios</span><b>${Math.round((s.prod||1)*100)}%</b></div><div class="kv"><span>Prestigio</span><b>${Math.round(prestige())}</b></div><p class="mut">Feliz, sano y en calma rindes más, y a tu pareja le va mejor contigo. La emoción de una compra se desvanece con los meses.</p></div>`;
  h+=`<div class="card"><h3>Tiempo libre</h3><div class="seg">${Object.entries(FOCUS).map(([k,F])=>`<button class="${s.focus===k?'on':''}" data-act="focus" data-v="${k}">${F.n}</button>`).join('')}</div><p class="mut">${{duro:'+8% productividad y menos riesgo de despido, pero más estrés y menos tiempo para tu pareja.',equilibrio:'Ni mucho ni poco: lo sano.',descanso:'Menos estrés y mejor relación, pero −7% de productividad.'}[s.focus]}</p></div>`;
  h+=`<div class="card"><h3>Amor y familia</h3><div class="kv"><span>Estado</span><b>${REL[s.rel]}</b></div>${s.rel!=='soltero'?meterRow('Relación',s.relLvl,true):''}<div class="kv"><span>Hijos</span><b>${s.kids}${s.kids?` · ${fmt(kidCost())}/mes`:''}</b></div>${s.kidsL.map(k=>`<div class="kid"><span class="ka">${kidAge(k)<3?'👶':kidAge(k)<18?(k.g==='f'?'👧':'👦'):(k.g==='f'?'👩':'👨')}</span><div><b>${esc(k.n)}</b> · ${kidAge(k)} años<div class="mut">${kidStat(k)} · ${TRAITS[k.tr]||''}</div></div></div>`).join('')}${['mom','dad'].map(key=>{const p=s.par&&s.par[key];if(!p)return '';return `<div class="kv"><span>${key==='mom'?'Tu mamá':'Tu papá'}</span><b>${p.alive?parAge(p)+' años':'🕊️ en tu memoria'}</b></div>`}).join('')}${s.rel==='casados'?`<div class="kv"><span>Aporte de tu pareja</span><b class="pos">+${fmt(3000*pi)}/mes</b></div>`:''}<div class="btns">`;
  if(s.rel==='soltero')h+=`<button ${s.metM===s.m?'disabled':''} data-act="meet">${s.metM===s.m?'Ya saliste este mes':'Salir a conocer gente'}</button>`;

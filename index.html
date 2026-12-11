@@ -959,7 +959,7 @@ addEventListener('popstate',e=>{if(histSkip){histSkip--;return}const lv=(e.state
  if(lv<2&&queue.length){if(queue[0].ch){try{history.pushState({lv:2},'')}catch(_){}return}queue.shift()}
  else if(lv<1&&S&&tab!=='resumen'){tab='resumen';window.scrollTo(0,0)}
  render()});
-function render(){render0();syncHist()}
+function render(){if(window.__upd&&!queue.length){location.reload();return}render0();syncHist()}
 function render0(){const app=$('app');
  if(!S){app.innerHTML=`<div class="start"><span class="chip ok">Simulador económico · Guatemala</span><h1>Camino al Millón</h1><p class="mut">Tienes 18 años, ${fmt(5000)} y un bachillerato. Trabaja, estudia, abre negocios, invierte o endéudate. No hay una meta final: cada vez que alcanzas una, aparece otra más grande.</p>
   <label class="lbl" for="a-name">Tu nombre</label><input id="a-name" maxlength="24" placeholder="Kevin">
@@ -1361,6 +1361,6 @@ window.addEventListener('scroll',()=>{const tp=$('totop');if(tp)tp.classList.tog
 S=load();render();
 }
 </script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{r.update();setInterval(()=>r.update(),3600000)}).catch(()=>{}));let __rl=false;if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(__rl)return;__rl=true;location.reload()});</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{r.update();setInterval(()=>r.update(),3600000)}).catch(()=>{}));let __rl=false;let __hadSW=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!__hadSW){__hadSW=true;return}if(__rl)return;__rl=true;window.__upd=true;if(!queue.length)location.reload();else toast('Hay una versión nueva: se aplicará al cerrar esta ventana')});</script>
 </body>
 </html>

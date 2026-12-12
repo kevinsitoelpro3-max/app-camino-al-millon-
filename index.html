@@ -175,6 +175,11 @@ input,select{border-radius:14px;background:var(--card)}
 .tog.on i{background:var(--j)}.tog.on i::after{left:21px}
 .stg .btns button{flex:1 1 45%}
 .log p{border-bottom:1px solid var(--line)}
+.whd{display:grid;grid-template-columns:minmax(0,1fr) 64px 78px;gap:6px;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;padding:10px 12px 4px 52px}.whd span:not(:first-child){text-align:right}
+.wrow{display:grid;grid-template-columns:30px minmax(0,1fr) 64px 78px;gap:6px;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin:6px 0;font-weight:400;box-shadow:none}
+.wrow.on{border-color:var(--j);box-shadow:0 0 0 2px var(--j) inset}.wrow .wf{font-size:24px}.wrow .wn{display:flex;flex-direction:column}.wrow small{display:block;color:var(--mut);font-size:11.5px;line-height:1.3}
+.wrow>span:nth-child(3),.wrow>span:nth-child(4){text-align:right;font-weight:700;font-size:14px}.wrow>span:nth-child(4) small{font-weight:400}
+.wdet{background:light-dark(#f4faf6,#0c1b14);border:1px solid var(--line);border-radius:16px;padding:12px;margin:-2px 0 10px}
 .guide{background:linear-gradient(135deg,light-dark(#eafaf1,#123726),light-dark(#fffbea,#1d2c14));border-color:light-dark(#bfe8d1,#245a40)}
 </style>
 <div class="wrap" id="app"><p style="padding:40px 10px">Cargando…</p></div>
@@ -288,7 +293,7 @@ const REL={soltero:'Sin pareja',saliendo:'Saliendo con alguien',novios:'Noviazgo
 const BODA={sencilla:{n:'Sencilla',c:25000,j:10},mediana:{n:'Mediana',c:60000,j:16},grande:{n:'Grande',c:150000,j:24}};
 const LIFEB={familia:-4,cuarto:0,apto:4,casa:8,lujo:12},RELB={soltero:0,saliendo:5,novios:9,casados:14};
 const NEWS={normal:['Las remesas siguen en récord y sostienen el consumo.','El quetzal se mantiene estable frente al dólar.','Abre un nuevo centro comercial en Mixco.','Crece la demanda de servicios en la capital.','El tráfico en la Roosevelt sigue imposible.'],expansion:['Boom de construcción: faltan materiales y mano de obra.','Las ventas del comercio crecen a doble dígito.','Los bancos compiten por dar más crédito.','Se abren nuevas plazas de empleo en la capital.'],recesion:['Empresas recortan personal por la caída de ventas.','Bajan las ventas en el comercio formal.','Los bancos endurecen los créditos.','Más negocios cierran en el Centro Histórico.']};
-const ACH=[['empleo','Primer empleo',s=>!!s.job||s.exp>0],['negocio','Emprendedor',s=>s.biz.length>0],['n5','Magnate: 5 negocios',s=>s.biz.length>=5],['nivel5','Negocio al nivel 5',s=>s.biz.some(b=>b.level>=5)],['gas','Dueño de gasolinera',s=>s.biz.some(b=>b.type==='gasolinera')],
+const ACH=[['global','Inversionista global: 5 países',s=>!!s.wld&&Object.values(s.wld.own).filter(o=>o.u>0).length>=5],['rentista','Rentista: tus dividendos pagan tu vida',s=>!!s.wld&&s.wld.dh.length>=12&&s.wld.dh.reduce((a,x)=>a+x,0)>=lifeCost()*12],['empleo','Primer empleo',s=>!!s.job||s.exp>0],['negocio','Emprendedor',s=>s.biz.length>0],['n5','Magnate: 5 negocios',s=>s.biz.length>=5],['nivel5','Negocio al nivel 5',s=>s.biz.some(b=>b.level>=5)],['gas','Dueño de gasolinera',s=>s.biz.some(b=>b.type==='gasolinera')],
  ['k100','Primeros Q100,000',(s,n)=>n>=1e5],['k500','Medio millón',(s,n)=>n>=5e5],['mill','Millonario',(s,n)=>n>=1e6],['mill10','Diez millones',(s,n)=>n>=1e7],['prop','Primera propiedad',s=>s.props.length>0],
  ['ktm','Sueño cumplido: KTM 390',s=>s.items.some(i=>i.id==='ktm')],['casa','Casa propia',s=>s.items.some(i=>i.id==='casapropia')],['lic','Licenciado',s=>!!s.edu.licenciatura],['boda','Te casaste',s=>s.rel==='casados'],['hijo','Padre de familia',s=>s.kids>0],
  ['europa','Trotamundos',s=>!!s.flags.europa],['filan','Filántropo: Q100,000 donados',s=>s.donated>=1e5],['zen','Paz mental: felicidad 90+',s=>s.fel>=90],['libre','Sin deudas y Q250,000+',(s,n)=>n>=25e4&&!s.loans.length&&s.card<=0],['fenix','Ave fénix: te levantaste de una quiebra',(s,n)=>!!s.flags.quiebra&&n>=1e5],
@@ -368,7 +373,7 @@ const fecha=m=>MESES[m%12]+' '+(2027+Math.floor(m/12));
 
 function migrate(o){const d={obras:[],kidsL:null,par:null,libre:false,devs:[],fran:{},mile:-1,tut:0,yr:null,riv:null,acq:[],stocks:{},ipo:0,exps:[],fame:0,ppl:{},press:[],brand:null,birthM:0,gen:1,net:10,netM:-1,cry:{u:0,basis:0},usd:0,imports:[],pol:null,chal:'ninguno',retired:false,lastSal:0,winAge:null,fel:60,sal:85,est:30,rel:'soltero',relLvl:0,kids:0,focus:'equilibrio',subs:{},items:[],boosts:[],ach:{},news:'',iou:[],donated:0,prod:1,metM:-1,flags:{}};for(const k in d)if(o[k]===undefined||(o[k]===null&&k!=='pol'&&k!=='winAge'))o[k]=d[k];if(!o.kidsL){o.kidsL=[];for(let i=0;i<(o.kids||0);i++){const f=Math.random()<.5;o.kidsL.push({n:pick(f?KNF:KNM),g:f?'f':'m',bm:(o.m||0)-12*(1+Math.floor(Math.random()*8)),tr:pick(Object.keys(TRAITS)),sch:null,st:'hijo'})}}o.kids=o.kidsL.length;if(!o.par){const bm=(o.birthM||0);o.par={mom:{bm:bm-12*(44+Math.floor(Math.random()*6)),alive:true},dad:{bm:bm-12*(47+Math.floor(Math.random()*6)),alive:true}}}for(const r of o.riv||[]){if(r.en===undefined)r.en=10;if(r.al===undefined)r.al=false}
  if(o.econ){if(o.econ.fx===undefined)o.econ.fx=7.7;if(o.econ.btc===undefined)o.econ.btc=100;if(o.econ.cret===undefined)o.econ.cret=0;if(!o.econ.cmd)o.econ.cmd={cafe:100,carda:100,text:100};if(!o.econ.stk){o.econ.stk={};o.econ.sret={};for(const c of CO){o.econ.stk[c.id]=c.p0;o.econ.sret[c.id]=0}}}if(!o.riv)o.riv=RIV0.map(([n,nw,ind])=>({n,nw:nw*((o.econ&&o.econ.pi)||1),ind,alive:true}));if(o.mile<0){const mx=Math.max(0,...(o.hist||[]).map(h=>h.nw||0)),pi=(o.econ&&o.econ.pi)||1;let k=0;while(k<MILES.length&&mx>=MILES[k][0]*pi)k++;o.mile=k}
- for(const b of o.biz||[])bizInit(b);if(o.brand){if(typeof o.brand.name!=='string')o.brand=null;else{o.brand.name=o.brand.name.slice(0,28);if(!BRAND_COLS.includes(o.brand.col))o.brand.col=BRAND_COLS[0];if(!BRAND_SYMS.includes(o.brand.sym))o.brand.sym='hex'}}return o}
+ for(const b of o.biz||[])bizInit(b);if(o.brand){if(typeof o.brand.name!=='string')o.brand=null;else{o.brand.name=o.brand.name.slice(0,28);if(!BRAND_COLS.includes(o.brand.col))o.brand.col=BRAND_COLS[0];if(!BRAND_SYMS.includes(o.brand.sym))o.brand.sym='hex'}}if(!o.wld)o.wld=wldInit();return o}
 function newState(name,goal){return migrate({v:1,name,goal,m:0,cash:5000,card:0,score:620,
  econ:{phase:'normal',pm:0,cyc:1,infl:.042,rate:.045,pi:1,re:1,px:100,ret:0},
  job:null,exp:0,applied:[],edu:{},study:null,life:'familia',
@@ -402,7 +407,57 @@ function bizCalc(b,preview){const e=S.econ,T=BIZ[b.type],Z=ZONES[b.zone]||ZONES.
 function bizAvg(b,n){const h=b.hist.slice(-(n||6));return h.length?h.reduce((a,x)=>a+x,0)/h.length:0}
 function bizValue(b){return r2(.4*b.invested+Math.max(0,bizAvg(b,6))*24)}
 function stkVal(){return S.stk.u*S.econ.px}
-function netWorth(){const s=S;const a=s.cash+s.sav+s.pf.reduce((x,d)=>x+d.amt,0)+stkVal()+s.props.reduce((x,p)=>x+p.value,0)+s.biz.reduce((x,b)=>x+bizValue(b),0)*ownShare()+stocksVal()+acqVal()+s.exps.reduce((x,m)=>x+m.paid,0)+s.devs.reduce((x,d)=>x+d.paid,0)+s.items.reduce((x,i)=>x+i.value,0)+s.usd*s.econ.fx+s.cry.u*s.econ.btc+s.imports.reduce((x,m)=>x+m.paid,0);return a-s.card-s.loans.reduce((x,l)=>x+l.bal,0)}
+// ---------- Bolsas del mundo ----------
+const ALLM=[0,1,2,3,4,5,6,7,8,9,10,11];
+const WLD=[
+ {id:'usa',f:'🇺🇸',n:'EE. UU.',ix:'S&P 500',cur:'dólar',mu:.075,vol:.042,div:.015,dm:[2,5,8,11],tax:.30,rk:1,d:'La bolsa más grande del mundo. Crece constante; el dividendo es bajo y el gobierno retiene 30%.'},
+ {id:'mex',f:'🇲🇽',n:'México',ix:'IPC',cur:'peso mexicano',mu:.055,vol:.055,div:.032,dm:[4,10],tax:.10,rk:2,d:'Bancos, cemento y telecomunicaciones. Dividendo medio en mayo y noviembre.'},
+ {id:'bra',f:'🇧🇷',n:'Brasil',ix:'Bovespa',cur:'real',mu:.06,vol:.07,div:.055,dm:ALLM,tax:0,rk:3,d:'Petróleo, minería y bancos. Paga dividendo cada mes y sin retención, pero sube y baja mucho.'},
+ {id:'esp',f:'🇪🇸',n:'España',ix:'IBEX 35',cur:'euro',mu:.03,vol:.05,div:.042,dm:[0,6],tax:.19,rk:2,d:'Bancos, energía y telefonía. Buen dividendo, crecimiento lento.'},
+ {id:'ale',f:'🇩🇪',n:'Alemania',ix:'DAX',cur:'euro',mu:.05,vol:.048,div:.028,dm:[4],tax:.26,rk:1,d:'Autos, química e industria. Paga una sola vez al año, en mayo.'},
+ {id:'jpn',f:'🇯🇵',n:'Japón',ix:'Nikkei 225',cur:'yen',mu:.05,vol:.05,div:.021,dm:[5,11],tax:.15,rk:1,d:'Tecnología y autos. Estable; dividendo en junio y diciembre.'},
+ {id:'chn',f:'🇨🇳',n:'China',ix:'CSI 300',cur:'yuan',mu:.075,vol:.085,div:.025,dm:[6],tax:.10,rk:3,d:'Gran potencial y grandes sustos. Paga una vez al año, en julio.'},
+ {id:'ind',f:'🇮🇳',n:'India',ix:'Nifty 50',cur:'rupia',mu:.11,vol:.07,div:.013,dm:[8],tax:.20,rk:3,d:'La economía que más crece. Casi no paga dividendo: todo es crecimiento.'},
+ {id:'chl',f:'🇨🇱',n:'Chile',ix:'IPSA',cur:'peso chileno',mu:.035,vol:.06,div:.048,dm:[4,10],tax:.35,rk:2,d:'Cobre y litio. Dividendo alto, pero el gobierno retiene 35%.'},
+ {id:'slv',f:'🇸🇻',n:'El Salvador',ix:'Bono 2035',cur:'dólar',mu:0,vol:.02,div:.085,dm:[0,6],tax:0,rk:2,bond:1,d:'Bono del gobierno: el precio casi no se mueve y paga intereses altos en enero y julio.'}];
+const WPH={auge:{a:.008,v:1,t:'🔥 Auge'},normal:{a:0,v:1,t:'🌤️ Estable'},crisis:{a:-.012,v:1.35,t:'🌧️ Crisis'}};
+const RISK=['','🟢 Bajo','🟡 Medio','🔴 Alto'];
+let wSort='ret',wOpen=null;
+function wldRet(c,ph,w){const P=WPH[ph]||WPH.normal,k=c.bond?.25:1;return c.mu/12+P.a*k+c.vol*P.v*(.5*w+.866*randn())}
+function wldPhase(ph){const r=Math.random();ph.m++;if(ph.p==='normal'){if(r<.03)return 'auge';if(r<.055)return 'crisis'}else if(ph.p==='auge'){if(ph.m>=6&&r<.09)return 'normal'}else if(ph.m>=4&&r<.12)return 'normal';return null}
+function wldInit(){const W={p:{},h:{},ph:{},own:{},dh:[]};for(const c of WLD){const r=Math.random();const ph=W.ph[c.id]={p:r<.12?'auge':r<.22?'crisis':'normal',m:Math.floor(Math.random()*4)};let p=100,h=[];for(let i=0;i<36;i++){const np=wldPhase(ph);if(np){ph.p=np;ph.m=0}p*=1+clamp(wldRet(c,ph.p,randn()*.6),-.3,.3);p=Math.max(20,p);h.push(r2(p))}W.p[c.id]=r2(p);W.h[c.id]=h}return W}
+function wldVal(){const W=S.wld;let t=0;for(const id in W.own)t+=W.own[id].u*W.p[id];return t}
+const wNet=c=>c.div*(1-c.tax);
+const w12=id=>{const h=S.wld.h[id];return h.length>12?h[h.length-1]/h[h.length-13]-1:0};
+function wNext(c){for(let k=0;k<12;k++)if(c.dm.includes((S.m+k)%12))return k;return 0}
+function wldStep(R,mi){const W=S.wld,w=randn();const got=[];
+ for(const c of WLD){const ph=W.ph[c.id];const np=wldPhase(ph);
+  if(np){ph.p=np;ph.m=0;if(!c.bond)press('Mercados',np==='auge'?`${c.f} Euforia en ${c.n}: el ${c.ix} sube con fuerza`:np==='crisis'?`${c.f} Crisis en ${c.n}: inversionistas venden el ${c.ix}`:`${c.f} Se calma la bolsa de ${c.n}`,np==='auge'?'Analistas hablan de un buen momento para quienes ya estaban dentro.':np==='crisis'?'Los precios caen. Algunos aprovechan para comprar barato y esperar.':'Los precios vuelven a moverse con normalidad.')}
+  const p0=W.p[c.id];W.p[c.id]=r2(Math.max(5,p0*(1+clamp(wldRet(c,ph.p,w),-.3,.3))));W.h[c.id].push(W.p[c.id]);if(W.h[c.id].length>36)W.h[c.id].shift();
+  const o=W.own[c.id];if(o&&o.u>0&&c.dm.includes(mi)){const net=r2(o.u*p0*c.div/c.dm.length*(1-c.tax));if(net>0){S.cash+=net;R.divs+=net;got.push(`${c.f} ${fmt(net)}`)}}}
+ W.dh.push(r2(R.divs));if(W.dh.length>12)W.dh.shift();
+ if(got.length)log(`💸 Dividendos del mundo: ${got.join(' · ')}.`,'good')}
+const wSpark=h=>{const a=h.slice(-24),mn=Math.min(...a),mx=Math.max(...a),W=300,H=56,X=i=>i/(a.length-1)*W,Y=v=>H-4-(v-mn)/Math.max(1e-9,mx-mn)*(H-8);const up=a[a.length-1]>=a[0],col=up?'#2fbf7f':'#e8775f';const pts=a.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ');return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:56px;display:block;margin:8px 0 2px"><polyline points="0,${H} ${pts} ${W},${H}" fill="${col}" fill-opacity=".14" stroke="none"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`};
+function wldHTML(){const W=S.wld,tot=wldVal();let yr=0;for(const c of WLD){const o=W.own[c.id];if(o&&o.u>0)yr+=o.u*W.p[c.id]*wNet(c)}
+ const sorted=[...WLD].sort((a,b)=>wSort==='div'?wNet(b)-wNet(a):wSort==='rk'?a.rk-b.rk||wNet(b)-wNet(a):w12(b.id)-w12(a.id));
+ const cal=[];for(const c of WLD){const o=W.own[c.id];if(!(o&&o.u>0))continue;const k=wNext(c);cal.push({k,c,amt:o.u*W.p[c.id]*c.div/c.dm.length*(1-c.tax)})}cal.sort((a,b)=>a.k-b.k);
+ const dy=W.dh.reduce((a,x)=>a+x,0);
+ let h=`<div class="card"><h3>🌎 Bolsas del mundo <span class="chip ok">Nuevo</span></h3><p class="mut">Compara países: cuánto subió su bolsa, cuánto dividendo te queda después de impuestos y en qué meses paga. Comisión 1% al comprar o vender; ISR 10% sobre tus ganancias.</p>
+ ${tot>0?`<div class="kv"><span>Tu portafolio mundial</span><b>${fmt(tot)}</b></div><div class="kv"><span>Dividendos estimados al año</span><b class="pos">${fmt(yr)}</b></div><div class="kv"><span>Dividendos cobrados (12 meses)</span><b>${fmt(dy)}</b></div>`:''}
+ ${cal.length?`<h4>📅 Próximos dividendos</h4>${cal.slice(0,4).map(x=>`<div class="kv"><span>${x.c.f} ${fecha(S.m+x.k)}${x.k===0?' · este mes':''}</span><b class="pos">≈${fmt(x.amt)}</b></div>`).join('')}`:''}
+ <div class="seg" style="margin-top:10px">${[['ret','📈 Más subió'],['div','💸 Mejor dividendo'],['rk','🛡️ Menos riesgo']].map(([k,n])=>`<button class="${wSort===k?'on':''}" data-act="wsort" data-v="${k}">${n}</button>`).join('')}</div>
+ <div class="whd"><span>País</span><span>12 meses</span><span>Dividendo</span></div>`;
+ for(const c of sorted){const ph=W.ph[c.id].p,o=W.own[c.id],v=o&&o.u>0?o.u*W.p[c.id]:0,g12=w12(c.id),open=wOpen===c.id,k=wNext(c);
+  h+=`<button class="wrow${open?' on':''}" data-act="wopen" data-id="${c.id}"><span class="wf">${c.f}</span><span class="wn"><b>${c.n}</b><small>${c.ix} · ${WPH[ph].t}${v?` · tienes ${fmt(v)}`:''}</small></span><span class="${g12>=0?'pos':'neg'}">${g12>=0?'+':''}${(g12*100).toFixed(1)}%</span><span><b>${(wNet(c)*100).toFixed(1)}%</b><small>${c.dm.length===12?'cada mes':c.dm.length===4?'trimestral':c.dm.map(m=>MESES[m].slice(0,3)).join('·')}</small></span></button>`;
+  if(open){const g=v-(o?o.basis:0);h+=`<div class="wdet">${wSpark(W.h[c.id])}<div class="mut" style="display:flex;justify-content:space-between;font-size:12px"><span>hace 2 años</span><span>hoy</span></div><p class="mut" style="margin:8px 0">${c.d}</p>
+   <div class="kv"><span>Situación</span><b>${WPH[ph].t}</b></div><div class="kv"><span>Riesgo</span><b>${RISK[c.rk]}</b></div><div class="kv"><span>Crecimiento esperado a largo plazo</span><b>${(c.mu*100).toFixed(1)}% al año</b></div>
+   <div class="kv"><span>Dividendo</span><b>${(c.div*100).toFixed(1)}% − ${Math.round(c.tax*100)}% retención = ${(wNet(c)*100).toFixed(1)}%</b></div><div class="kv"><span>Paga</span><b>${c.dm.length===12?'Cada mes':c.dm.map(m=>MESES[m]).join(', ')}</b></div>
+   <div class="kv"><span>Próximo pago</span><b>${fecha(S.m+k)}${v?` · ≈${fmt(v*c.div/c.dm.length*(1-c.tax))}`:''}</b></div><div class="kv"><span>Moneda</span><b>${c.cur}</b></div>
+   ${v?`<div class="kv"><span>Tu inversión</span><b>${fmt(v)}</b></div><div class="kv"><span>Ganancia / pérdida</span>${sg(g)}</div>`:''}
+   <input id="a-w-${c.id}" inputmode="numeric" type="number" min="500" placeholder="Monto en Q (mín. Q500)">${fills('a-w-'+c.id,Math.max(S.cash,v))}<div class="btns"><button data-act="wbuy" data-id="${c.id}">Comprar</button><button class="sec" ${v?'':'disabled'} data-act="wsell" data-id="${c.id}">Vender</button></div></div>`}}
+ return h+'</div>'}
+
+function netWorth(){const s=S;const a=s.cash+s.sav+s.pf.reduce((x,d)=>x+d.amt,0)+stkVal()+s.props.reduce((x,p)=>x+p.value,0)+s.biz.reduce((x,b)=>x+bizValue(b),0)*ownShare()+stocksVal()+acqVal()+s.exps.reduce((x,m)=>x+m.paid,0)+s.devs.reduce((x,d)=>x+d.paid,0)+s.items.reduce((x,i)=>x+i.value,0)+s.usd*s.econ.fx+s.cry.u*s.econ.btc+s.imports.reduce((x,m)=>x+m.paid,0)+(s.wld?wldVal():0);return a-s.card-s.loans.reduce((x,l)=>x+l.bal,0)}
 function incomeEst(){let i=0;if(S.job)i+=salaryNet(S.job.salary);for(const b of S.biz)i+=Math.max(0,bizAvg(b,3));for(const p of S.props)if(p.rented)i+=p.rent*.8;return i}
 const payments=()=>S.loans.reduce((a,l)=>a+l.pay,0);
 const maxPay=()=>Math.max(0,incomeEst()*.4-payments());
@@ -690,7 +745,7 @@ function choiceEvent(){const s=S,pi=s.econ.pi,mi=s.m%12;let ev=null;
 // ---------- mes ----------
 function setPhase(p){const e=S.econ;e.phase=p;e.pm=0;press('Economía',p==='recesion'?'Guatemala entra en recesión':p==='expansion'?'Arranca un auge económico en el país':'La economía se estabiliza',p==='recesion'?'Caen las ventas del comercio y las empresas recortan personal. Analistas recomiendan cuidar el efectivo.':p==='expansion'?'Crece la construcción y el consumo. Los bancos compiten por dar crédito.':'Los indicadores vuelven a la normalidad tras meses de altibajos.');log(p==='recesion'?'📉 La economía entra en recesión: baja la demanda y suben los despidos.':p==='expansion'?'📈 Comienza un auge económico: más demanda en los negocios.':'🌤️ La economía se estabiliza.','eco')}
 function advance(){
- const s=S,e=s.econ,mi=s.m%12;const R={dev:0,fran:0,acq:0,exp:0,mgr:0,sal:0,bonos:0,edu:0,vida:0,estilo:0,familia:0,biz:0,corp:0,imp:0,contratos:0,renta:0,inter:0,prest:0,tarjeta:0,eventos:0};
+ const s=S,e=s.econ,mi=s.m%12;const R={dev:0,fran:0,acq:0,exp:0,mgr:0,sal:0,bonos:0,edu:0,vida:0,estilo:0,familia:0,biz:0,corp:0,imp:0,contratos:0,renta:0,inter:0,prest:0,tarjeta:0,eventos:0,divs:0};
  s.offer=null;s.applied=[];
  e.pm++;const r=Math.random();
  if(e.phase==='normal'){if(r<.025)setPhase('expansion');else if(r<.045)setPhase('recesion')}
@@ -712,7 +767,7 @@ function advance(){
   const old=ranking().map(x=>x.n);for(const r of s.riv){if(r.en===undefined)r.en=10;r.en=clamp(r.en-.7,0,100);if(r.alive&&r.al){const inc=r2(Math.min(r.nw,Math.max(0,netWorth()))*.0003);s.cash+=inc;R.acq+=inc}}for(const r of s.riv)if(r.alive)r.nw=Math.max(1e5,r.nw*(1+e.infl/12+.0005+(e.cyc-1)*.04+randn()*.02));
   if(Math.random()<.25){const a=s.riv.filter(r=>r.alive);if(a.length){const r=pick(a);press('Negocios',pick(RIVNEWS).replace('{r}',r.n),`El grupo, dedicado a ${r.ind}, vale cerca de ${fmt(r.nw)}.`)}}
   s.rankOld=old}
- newsMonth();
+ newsMonth();wldStep(R,mi);
  const reRet=e.infl/12+.0008+(ph==='expansion'?.002:ph==='recesion'?-.004:0)+randn()*.003;e.re*=1+reRet;
  // empleo
  if(s.job){const fire=0;
@@ -920,6 +975,10 @@ const A={
   if(ch==='recesion'||ch==='dificil'){S.econ.phase='recesion';S.econ.cyc=.9}
   S.hist.push({m:0,nw:r2(netWorth())});shownNW=null;for(const[t,b]of TUT)queue.push({t,b});log(`Comienza la aventura de ${n}: 18 años, ${fmt(S.cash)} en la bolsa${ch!=='ninguno'?' · Reto: '+CHAL[ch].n:''}.`);tab='resumen'},
  mclose:()=>{queue.shift()},
+wsort:d=>{wSort=d.v},
+wopen:d=>{wOpen=wOpen===d.id?null:d.id},
+wbuy:d=>{const c=WLD.find(x=>x.id===d.id);if(!c)return;const v=readAmt('a-w-'+c.id);if(!okAmt(v,S.cash,500))return toast('Mínimo Q500 y no más de tu efectivo.');const W=S.wld,o=W.own[c.id]||(W.own[c.id]={u:0,basis:0});S.cash=r2(S.cash-v);o.u+=v*.99/W.p[c.id];o.basis+=v;log(`${c.f} Invertiste ${fmt(v)} en ${c.n}.`);toast(`${c.f} Compraste ${c.ix} ✔`)},
+wsell:d=>{const c=WLD.find(x=>x.id===d.id);if(!c)return;const W=S.wld,o=W.own[c.id];if(!o||o.u<=0)return;const tot=o.u*W.p[c.id];const v=readAmt('a-w-'+c.id);if(!okAmt(v,Math.ceil(tot)))return toast('Monto inválido.');const f=Math.min(1,v/tot),net=tot*f*.99,basis=o.basis*f,tax=Math.max(0,net-basis)*.1;S.cash=r2(S.cash+net-tax);o.u*=1-f;o.basis*=1-f;if(o.u*W.p[c.id]<1)delete W.own[c.id];log(`${c.f} Vendiste ${fmt(net-tax)} de ${c.n} (${net-basis>=0?'ganancia':'pérdida'} ${fmt(Math.abs(net-basis))}).`,net>=basis?'good':'');toast(`${c.f} Vendiste ${fmt(net-tax)}`)},
 settings:()=>{if(!queue.some(q=>q.settings))queue.unshift({t:'⚙️ Ajustes',settings:1})},
 theme:d=>{try{localStorage.setItem('camino_theme',d.v)}catch(e){}if(d.v==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=d.v},
 vibt:()=>{let on=true;try{on=localStorage.getItem('camino_vib')!=='0';localStorage.setItem('camino_vib',on?'0':'1')}catch(e){}if(!on)vib(30)},
@@ -992,10 +1051,10 @@ function nextStep(){const s=S,pi=s.econ.pi,shop=r2(BIZ.tienda.cost*pi);
  if(!s.biz.length)return['🎉 ¡Ya puedes abrir tu primer negocio!',`Tienes ${fmt(s.cash)}. Abre una tienda de barrio u otro negocio y empieza a crecer.`,go('negocios','Abrir negocio')];
  return null}
 function vResumen(){const s=S,e=s.econ,R=s.last;const ns=nextStep();
- const act=[['Efectivo',s.cash],['Ahorro',s.sav],['Plazo fijo',s.pf.reduce((a,d)=>a+d.amt,0)],['Acciones',stkVal()],['Bolsa GT',stocksVal()],['Empresas adquiridas',acqVal()],['Exportaciones en camino',s.exps.reduce((a,x)=>a+x.paid,0)],['Obras en construcción',s.devs.reduce((a,d)=>a+d.paid,0)],['Dólares',s.usd*e.fx],['Cripto',cryVal()],['Mercadería en camino',s.imports.reduce((a,m)=>a+m.paid,0)],['Propiedades',s.props.reduce((a,p)=>a+p.value,0)],['Negocios'+(s.ipo?' (tu 70%)':''),s.biz.reduce((a,b)=>a+bizValue(b),0)*ownShare()],['Pertenencias',s.items.reduce((a,i)=>a+i.value,0)]].filter(x=>x[1]>0);
+ const act=[['Efectivo',s.cash],['Ahorro',s.sav],['Plazo fijo',s.pf.reduce((a,d)=>a+d.amt,0)],['Acciones',stkVal()],['Bolsa GT',stocksVal()],['Empresas adquiridas',acqVal()],['Exportaciones en camino',s.exps.reduce((a,x)=>a+x.paid,0)],['Obras en construcción',s.devs.reduce((a,d)=>a+d.paid,0)],['Dólares',s.usd*e.fx],['Cripto',cryVal()],['Bolsas del mundo',wldVal()],['Mercadería en camino',s.imports.reduce((a,m)=>a+m.paid,0)],['Propiedades',s.props.reduce((a,p)=>a+p.value,0)],['Negocios'+(s.ipo?' (tu 70%)':''),s.biz.reduce((a,b)=>a+bizValue(b),0)*ownShare()],['Pertenencias',s.items.reduce((a,i)=>a+i.value,0)]].filter(x=>x[1]>0);
  const deu=[['Préstamos',s.loans.reduce((a,l)=>a+l.bal,0)],['Tarjeta',s.card]].filter(x=>x[1]>0);
  return `${ns?`<div class="card guide"><h3>${ns[0]}</h3><p class="mut" style="margin:0">${ns[1]}</p>${ns[2]}</div>`:''}<div class="card"><h3>Tu patrimonio en el tiempo</h3><div class="fig"><canvas id="chart"></canvas></div></div>
- ${R?`<div class="card"><h3>Último mes (${fecha(s.m-1)})</h3>${[['Salario o pensión',R.sal],['Bonos e indemnizaciones',R.bonos],['Negocios (después de ISR)',R.biz],['Gerentes',R.mgr],['Empresas adquiridas',R.acq],['Exportaciones',R.exp],['Desarrollos inmobiliarios',R.dev],['Franquicias',R.fran],['Administración corporativa',R.corp],['Rentas',R.renta],['Importaciones',R.imp],['Contratos municipales',R.contratos],['Intereses ganados',R.inter],['Estudios',R.edu],['Gastos de vida',R.vida],['Compras y servicios',R.estilo],['Pareja e hijos',R.familia],['Cuotas de préstamos',R.prest],['Intereses de tarjeta',R.tarjeta],['Eventos del mes',R.eventos]].filter(x=>Math.abs(x[1])>=.5).map(([k,v])=>`<div class="kv"><span>${k}</span>${sg(v)}</div>`).join('')}<div class="kv"><span><b>Resultado</b></span>${sg(R.total)}</div></div>`:''}
+ ${R?`<div class="card"><h3>Último mes (${fecha(s.m-1)})</h3>${[['Salario o pensión',R.sal],['Bonos e indemnizaciones',R.bonos],['Negocios (después de ISR)',R.biz],['Gerentes',R.mgr],['Empresas adquiridas',R.acq],['Exportaciones',R.exp],['Desarrollos inmobiliarios',R.dev],['Franquicias',R.fran],['Administración corporativa',R.corp],['Rentas',R.renta],['Importaciones',R.imp],['Contratos municipales',R.contratos],['Intereses ganados',R.inter],['Dividendos del mundo',R.divs],['Estudios',R.edu],['Gastos de vida',R.vida],['Compras y servicios',R.estilo],['Pareja e hijos',R.familia],['Cuotas de préstamos',R.prest],['Intereses de tarjeta',R.tarjeta],['Eventos del mes',R.eventos]].filter(x=>Math.abs(x[1])>=.5).map(([k,v])=>`<div class="kv"><span>${k}</span>${sg(v)}</div>`).join('')}<div class="kv"><span><b>Resultado</b></span>${sg(R.total)}</div></div>`:''}
  <div class="card"><h3>Balance</h3><h4>Lo que tienes</h4>${act.map(([k,v])=>`<div class="kv"><span>${k}</span><b>${fmt(v)}</b></div>`).join('')||'<p class="mut">Nada aún.</p>'}
  ${deu.length?`<h4>Lo que debes</h4>${deu.map(([k,v])=>`<div class="kv"><span>${k}</span><b class="neg">${fmt(v)}</b></div>`).join('')}`:''}</div>
  <div class="card"><h3>Economía de Guatemala</h3><div class="kv"><span>Situación</span><b>${FASE[e.phase]}</b></div><div class="kv"><span>Inflación anual</span><b>${pct(e.infl)}</b></div><div class="kv"><span>Tasa líder (Banguat)</span><b>${pct(e.rate)}</b></div><div class="kv"><span>Índice bursátil</span><b>${e.px.toFixed(1)} <span class="${e.ret<0?'neg':'pos'}">(${e.ret>=0?'+':''}${pct(e.ret)})</span></b></div><div class="kv"><span>Tipo de cambio</span><b>Q${e.fx.toFixed(2)} por US$1</b></div><div class="kv"><span>Nivel de precios vs. inicio</span><b>+${pct(e.pi-1)}</b></div><div class="kv"><span>Gastos de vida (${lifeBy(s.life).n})</span><b>${fmt(lifeCost())}/mes</b></div></div>
@@ -1123,7 +1182,7 @@ function vMapa(){const s=S,items=mapItems(),sel=items.find(it=>it.k===mapSel),zs
  return h}
 const fills=(id,max)=>`<div class="seg">${[[.25,'25%'],[.5,'50%'],[1,'Todo']].map(([f,n])=>`<button data-act="fill" data-t="${id}" data-v="${Math.floor(max*f)}">${n}</button>`).join('')}</div>`;
 function vInv(){const s=S,e=s.econ;const sv=stkVal();
- let h=`<div class="card"><h3>Cuenta de ahorro</h3><div class="kv"><span>Saldo</span><b>${fmt(s.sav)}</b></div><div class="kv"><span>Tasa anual</span><b>${pct(savRate())} (−10% ISR)</b></div>
+ let h=wldHTML()+`<div class="card"><h3>Cuenta de ahorro</h3><div class="kv"><span>Saldo</span><b>${fmt(s.sav)}</b></div><div class="kv"><span>Tasa anual</span><b>${pct(savRate())} (−10% ISR)</b></div>
  <input id="a-sav" inputmode="numeric" type="number" min="1" placeholder="Monto en Q">${fills('a-sav',Math.max(s.cash,s.sav))}<div class="btns"><button data-act="sdep">Depositar</button><button class="sec" data-act="swd">Retirar</button></div></div>`;
  h+=`<div class="card"><h3>Plazo fijo (12 meses)</h3><p class="mut">Tasa ${pct(e.rate+.01)} fija. El dinero queda bloqueado; romperlo cuesta.</p>${s.pf.map(d=>`<div class="kv" style="align-items:center"><span>${fmt(d.amt)} al ${pct(d.rate)}<br><span class="mut">vence en ${d.left} meses</span></span><button class="sec" data-act="pfbreak" data-uid="${d.uid}" style="flex:none">Romper</button></div>`).join('')}
  <input id="a-pf" inputmode="numeric" type="number" min="1000" placeholder="Monto (mín. Q1,000)">${fills('a-pf',s.cash)}<div class="btns"><button data-act="pfnew">Abrir plazo fijo</button></div></div>`;

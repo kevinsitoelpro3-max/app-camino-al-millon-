@@ -975,6 +975,7 @@ const A={
   if(ch==='recesion'||ch==='dificil'){S.econ.phase='recesion';S.econ.cyc=.9}
   S.hist.push({m:0,nw:r2(netWorth())});shownNW=null;for(const[t,b]of TUT)queue.push({t,b});log(`Comienza la aventura de ${n}: 18 años, ${fmt(S.cash)} en la bolsa${ch!=='ninguno'?' · Reto: '+CHAL[ch].n:''}.`);tab='resumen'},
  mclose:()=>{queue.shift()},
+forceupd:()=>{toast('Buscando la versión más nueva…');const go=()=>location.replace(location.pathname+'?v='+Date.now());Promise.all([window.caches?caches.keys().then(k=>Promise.all(k.map(x=>caches.delete(x)))):0,navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(rs=>Promise.all(rs.map(r=>r.unregister()))):0]).then(go,go)},
 wsort:d=>{wSort=d.v},
 wopen:d=>{wOpen=wOpen===d.id?null:d.id},
 wbuy:d=>{const c=WLD.find(x=>x.id===d.id);if(!c)return;const v=readAmt('a-w-'+c.id);if(!okAmt(v,S.cash,500))return toast('Mínimo Q500 y no más de tu efectivo.');const W=S.wld,o=W.own[c.id]||(W.own[c.id]={u:0,basis:0});S.cash=r2(S.cash-v);o.u+=v*.99/W.p[c.id];o.basis+=v;log(`${c.f} Invertiste ${fmt(v)} en ${c.n}.`);toast(`${c.f} Compraste ${c.ix} ✔`)},
@@ -1018,6 +1019,7 @@ addEventListener('popstate',e=>{if(histSkip){histSkip--;return}const lv=(e.state
  if(lv<2&&queue.length){if(queue[0].ch){try{history.pushState({lv:2},'')}catch(_){}return}queue.shift()}
  else if(lv<1&&S&&tab!=='resumen'){tab='resumen';window.scrollTo(0,0)}
  render()});
+window.__busy=()=>queue.length>0;
 function render(){if(window.__upd&&!queue.length){location.reload();return}render0();syncHist()}
 function render0(){const app=$('app');
  if(!S){app.innerHTML=`<div class="start"><span class="chip ok">Simulador económico · Guatemala</span><h1>Camino al Millón</h1><p class="mut">Tienes 18 años, ${fmt(5000)} y un bachillerato. Trabaja, estudia, abre negocios, invierte o endéudate. No hay una meta final: cada vez que alcanzas una, aparece otra más grande.</p>
@@ -1268,10 +1270,12 @@ function vNoticias(){const s=S,P=s.press.filter(p=>newsCat==='todo'||(newsCat===
 function vHist(){return `<div class="card log"><h3>Historial</h3>${S.log.map(l=>`<p class="${l.k==='bad'?'neg':l.k==='good'?'pos':''}"><span>${fecha(l.m)}</span>${esc(l.t)}</p>`).join('')}</div>`}
 const themeNow=()=>{try{return localStorage.getItem('camino_theme')||'dark'}catch(e){return 'dark'}};
 const vibOn=()=>{try{return localStorage.getItem('camino_vib')!=='0'}catch(e){return true}};
-function settingsHTML(){const t=themeNow(),tg=(act,on,lbl)=>`<button class="tog${on?' on':''}" data-act="${act}" role="switch" aria-checked="${on}"><span>${lbl}</span><i></i></button>`;
+let swVer=null;function askVer(){try{const c=navigator.serviceWorker&&navigator.serviceWorker.controller;if(c){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.version&&swVer!==e.data.version){swVer=e.data.version;if(queue[0]&&queue[0].settings)renderModal()}},{once:true});c.postMessage('version')}}catch(e){}}
+function settingsHTML(){askVer();const t=themeNow(),tg=(act,on,lbl)=>`<button class="tog${on?' on':''}" data-act="${act}" role="switch" aria-checked="${on}"><span>${lbl}</span><i></i></button>`;
  return `<div class="stg"><h4>Apariencia</h4><div class="seg">${[['dark','🌙 Oscuro'],['light','☀️ Claro'],['auto','📱 Automático']].map(([k,n])=>`<button class="${t===k?'on':''}" data-act="theme" data-v="${k}">${n}</button>`).join('')}</div>
  <h4>Sonido</h4>${tg('snd',sndOn(),'🔊 Efectos de sonido')}${tg('mus',musOn(),'🎵 Música')}${tg('vibt',vibOn(),'📳 Vibración')}
- <h4>Partida</h4><div class="btns"><button class="sec" data-act="mclose" data-then="help">❓ Cómo jugar</button>${S?`<button class="sec" data-act="mclose" data-then="expcode">📤 Respaldar</button><button class="sec" data-act="mclose" data-then="impcode">📥 Recuperar</button><button class="sec" data-act="mclose" data-then="newg">🔄 Nueva partida</button>`:''}</div></div>`}
+ <h4>Partida</h4><div class="btns"><button class="sec" data-act="mclose" data-then="help">❓ Cómo jugar</button>${S?`<button class="sec" data-act="mclose" data-then="expcode">📤 Respaldar</button><button class="sec" data-act="mclose" data-then="impcode">📥 Recuperar</button><button class="sec" data-act="mclose" data-then="newg">🆕 Nueva partida</button>`:''}</div>
+ <h4>Actualizaciones</h4><div class="kv"><span>Versión instalada</span><b>${swVer||'—'}</b></div><div class="btns"><button class="sec" data-act="forceupd">🔄 Buscar actualización</button></div><p class="mut" style="margin:6px 0 0">El juego se actualiza solo. Si no ves los cambios, toca el botón: tu partida no se borra.</p></div>`}
 function renderModal(){const m=$('modal');const q=queue[0];if(!q){m.innerHTML='';return}if(q.settings){m.innerHTML=`<div class="ov"><div class="md" role="dialog" aria-modal="true"><h2>⚙️ Ajustes</h2>${settingsHTML()}<div class="btns" style="margin-top:16px"><button data-act="mclose">Listo</button></div></div></div>`;return}
  const pa=q.av?PEOPLE.find(p=>p.id===q.av):null;m.innerHTML=`<div class="ov"><div class="md${q.html?' wide':''}" role="dialog" aria-modal="true">${pa?`<div class="mav">${avatar(pa,76)}</div>`:''}<h2>${esc(q.t)}</h2><div class="mb">${q.t==='Cómo jugar'||q.html?q.b:esc(q.b)}</div><div class="btns">${q.ch?q.ch.map((c,i)=>`<button ${i?'class="sec"':''} data-act="choice" data-i="${i}">${esc(c[0])}</button>`).join(''):q.confirm?'<button data-act="myes">Sí</button><button class="sec" data-act="mclose">Cancelar</button>':q.offer?'<button data-act="mclose" data-then="oyes">Aceptar oferta</button><button class="sec" data-act="mclose" data-then="ono">Rechazar</button>':'<button data-act="mclose">Entendido</button>'}</div></div></div>`}
 function drawChart(){const c=$('chart');if(!c)return;const w=c.clientWidth||300,h=c.clientHeight||180,dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
@@ -1420,6 +1424,6 @@ window.addEventListener('scroll',()=>{const tp=$('totop');if(tp)tp.classList.tog
 S=load();render();
 }
 </script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{r.update();setInterval(()=>r.update(),3600000)}).catch(()=>{}));let __rl=false;let __hadSW=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!__hadSW){__hadSW=true;return}if(__rl)return;__rl=true;window.__upd=true;if(!queue.length)location.reload();else toast('Hay una versión nueva: se aplicará al cerrar esta ventana')});</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})});setInterval(()=>r.update(),3600000)}).catch(()=>{}));let __rl=false;let __hadSW=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!__hadSW){__hadSW=true;return}if(__rl)return;__rl=true;window.__upd=true;if(!(window.__busy&&window.__busy()))location.reload();else toast('Hay una versión nueva: se aplicará al cerrar esta ventana')});</script>
 </body>
 </html>

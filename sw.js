@@ -1,6 +1,6 @@
 // Cambia VERSION en cada actualización
-const VERSION='cam-10';
-const FILES=['./','index.html','clasico.html','vidrieria.html','comun.css','comun.js','manifest.json','three.min.js','OrbitControls.js','icon-192.png','icon-512.png','icon-maskable.png','fonts/fonts.css','fonts/Figtree-0.woff2','fonts/PlayfairDisplay-1.woff2'];
+const VERSION='cam-11';
+const FILES=['./','index.html','clasico.html','vidrieria.html','vidrieria.js','vidrieria-vista.js','comun.css','comun.js','manifest.json','three.min.js','OrbitControls.js','icon-192.png','icon-512.png','icon-maskable.png','fonts/fonts.css','fonts/Figtree-0.woff2','fonts/PlayfairDisplay-1.woff2'];
 // 'reload' y 'no-cache' evitan la copia de 10 minutos que guarda el navegador: siempre se pregunta al servidor si hay versión nueva
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==VERSION).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));

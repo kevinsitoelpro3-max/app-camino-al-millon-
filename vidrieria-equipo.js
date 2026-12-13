@@ -16,6 +16,13 @@ const ROLES={
  jproy:{n:'Jefe de proyecto',ic:'📐',dep:'ger',does:[],base:11000,col:'#0984e3',d:'Se asigna a un proyecto: el equipo le da prioridad y la calidad de esas unidades sube 6.'},
  gerT:{n:'Gerente general',ic:'🧑‍💼',dep:'ger',does:[],base:9000,mgr:1,col:'#34495e',d:'Al cerrar cada día reparte el trabajo entre todos los departamentos, compra vidrio si falta y entrega lo que esté listo.'},
  gerC:{n:'Jefe de ventas',ic:'💼',dep:'ven',does:[],base:8500,mgr:1,col:'#2c3e50',d:'Negocia los contratos nuevos y sube 5% la probabilidad de que los clientes acepten. Si no hay vendedores, atiende él.'}};
+// Dónde trabaja cada puesto: solo los del taller ocupan espacio del local
+const WHERE={ayud:'taller',cort:'taller',puli:'taller',maes:'taller',bod:'taller',gerT:'taller',inst:'campo',chof:'campo',jproy:'campo',vend:'casa',mkt:'casa',aten:'casa',cont:'casa',gerC:'casa'};
+const WHERE_TXT={taller:['🏭','En el taller'],campo:['🚧','En la calle y en obra'],casa:['🏡','Desde casa']};
+const REMOTO=300;
+const whereOf=r=>WHERE[r]||'taller';
+const inShop=()=>(S.emp||[]).filter(e=>whereOf(e.r)==='taller').length;
+const remoteN=()=>(S.emp||[]).filter(e=>whereOf(e.r)==='casa').length;
 const NOMBRES=['Carlos','María','José','Ana','Luis','Rosa','Pedro','Sofía','Juan','Karla','Miguel','Lucía','Byron','Wendy','Edgar','Mayra','Selvin','Heidy','Otto','Glendy','Brenda','Wilson'];
 const APELL=['López','García','Pérez','Ajú','Cifuentes','Morales','Xicará','Hernández','Coc','Méndez','Batz','Ramírez','Tzoc','Orellana'];
 const FRASES=['Trabajé 3 años en una vidriería de la zona 1.','Soy puntual y aprendo rápido.','Sé manejar pickup y tengo licencia.','Hice instalaciones en edificios de la zona 10.','Busco estabilidad y crecer con ustedes.','Tengo experiencia con aluminio serie 25 y 35.','Me recomendó Don Beto, el de la ferretería.'];
@@ -34,7 +41,7 @@ const canDo=(e,k)=>ROLES[e.r].does.includes(k);
 function empQ(e,k){const R=ROLES[e.r];return Math.round(clamp(R.q[0]+(R.q[1]-R.q[0])*(e.sk-1)/4+rnd(-4,4),30,99))}
 function bestEmp(k,h){return teamWorkers().filter(e=>canDo(e,k)&&e.hrs+1e-9>=h).sort((a,b)=>b.sk-a.sk||b.hrs-a.hrs)[0]||null}
 function empXp(e){e.xp=(e.xp||0)+1;if(e.xp>=15*e.sk&&e.sk<5){e.sk++;e.xp=0;const old=e.sal;e.sal=Math.round(e.sal*1.1/50)*50;log(`⭐ ${e.n} subió a ${e.sk} estrellas como ${ROLES[e.r].n.toLowerCase()}. Su sueldo pasa de ${fmt(old)} a ${fmt(e.sal)}.`)}}
-function hireEmp(id){const c=(S.cands||[]).find(x=>x.id===id);if(!c)return;if(S.emp.length>=maxEmp())return toast(`Tu ${LOC[(S.lvl||1)-1].n.toLowerCase()} tiene espacio para ${maxEmp()} personas. Múdate a un local más grande.`);if(ROLES[c.r].mgr&&hasRole(c.r))return toast('Ya tienes un '+ROLES[c.r].n.toLowerCase()+'.');
+function hireEmp(id){const c=(S.cands||[]).find(x=>x.id===id);if(!c)return;if(whereOf(c.r)==='taller'&&inShop()>=maxEmp())return toast(`Tu ${LOC[(S.lvl||1)-1].n.toLowerCase()} tiene espacio para ${maxEmp()} personas adentro. Múdate a un local más grande, o contrata gente que trabaje en la calle o desde casa.`);if(ROLES[c.r].mgr&&hasRole(c.r))return toast('Ya tienes un '+ROLES[c.r].n.toLowerCase()+'.');
  c.hrs=0;S.emp.push(c);S.cands=S.cands.filter(x=>x!==c);log(`${ROLES[c.r].ic} Contrataste a ${c.n} como ${ROLES[c.r].n.toLowerCase()} (${'⭐'.repeat(c.sk)}, ${fmt(c.sal)} al mes). Empieza mañana.`);SFX.win();toast(`${c.av} ${c.n.split(' ')[0]} empieza mañana`);save();render()}
 function fireEmp(id){const e=S.emp.find(x=>x.id===id);if(!e)return;confirmBox(`¿Despedir a ${e.n}?`,`Le pagas una indemnización de medio sueldo: ${fmt(e.sal/2)}.`,()=>{money(-Math.round(e.sal/2));S.emp=S.emp.filter(x=>x!==e);log(`👋 Despediste a ${e.n}.`);save();render()})}
 function migrateVid(s){if(!s)return s;s.lvl=s.lvl||1;s.claims=s.claims||[];s.emp=s.emp||[];s.cands=s.cands||[];s.pol=s.pol||'auto';if(s.brief===undefined)s.brief=true;s.wk=s.wk||{};s.report=s.report||[];
@@ -63,7 +70,11 @@ function managerRun(){if(!hasRole('gerT'))return [];const r=[...teamWork(true),.
 function capLeft(days){return S.hrs+(days-1)*9+teamWorkers().reduce((a,e)=>a+(e.hrs+(days-1)*(8+(S.extra||0)))*.55,0)-committedH()}
 function iaPick(r,pol){if(hoursOf(r)>capLeft(r.days)*.85)return -1;if(pol==='bajo')return 0;if(pol==='justo')return 1;if(pol==='alto')return 2;
  const opts=quoteOpts(r).map(([l,p,pr],k)=>({k,ev:pr*(p-r.mat-r.ex*pf())}));if(S.req.length>=4&&committedH()>capLeft(1))return 2;return opts.reduce((a,b)=>b.ev>a.ev?b:a).k}
-function salesRun(){const nv=(S.emp||[]).filter(e=>e.r==='vend').length,boss=hasRole('gerC');if(!nv&&!boss)return [];if(!S.req.length&&!S.cofs.some(f=>!f.gc&&!f.bid))return [];const out=['🤝 Reporte de ventas:'];let acc=0,rej=0,no=0;const cap=nv?nv*4:99;
+function salesRun(){const nv=(S.emp||[]).filter(e=>e.r==='vend').length,boss=hasRole('gerC'),ger=hasRole('gerT');if(!nv&&!boss&&!ger)return [];if(!S.req.length&&!S.cofs.some(f=>!f.gc&&!f.bid))return [];
+ // Sin vendedores ni jefe de ventas, el gerente general atiende él mismo (y cubre a los clientes que sobran)
+ if(!nv&&!boss){const out=['🧑‍💼 El gerente general atendió ventas:'];let acc=0,rej=0,no=0;for(const r of [...S.req].slice(0,6)){const k=iaPick(r,S.pol);const b=S.ord.length;answer(r.id,k);if(k<0)no++;else if(S.ord.length>b)acc++;else rej++}
+  if(acc+rej+no)out.push(`🤝 Atendió a ${acc+rej+no} cliente${acc+rej+no===1?'':'s'}: ${acc} ${acc===1?'aceptó':'aceptaron'}${rej?`, ${rej} se ${rej===1?'fue':'fueron'}`:''}${no?`, ${no} sin tomar por falta de tiempo`:''}`);out.push(...salesContracts());return out.length>1?out:[]}
+ const out=['🤝 Reporte de ventas:'];let acc=0,rej=0,no=0;const cap=nv?nv*4+(ger?3:0):99;
  if(S.req.length)for(const r of [...S.req].slice(0,cap)){const k=iaPick(r,S.pol);const before=S.ord.length;answer(r.id,k);if(k<0)no++;else if(S.ord.length>before)acc++;else rej++}
  if(acc+rej+no)out.push(`🤝 Atendió a ${acc+rej+no} cliente${acc+rej+no===1?'':'s'}: ${acc} ${acc===1?'aceptó':'aceptaron'}${rej?`, ${rej} se ${rej===1?'fue':'fueron'}`:''}${no?`, ${no} sin tomar por falta de tiempo`:''}`);
  if(boss)out.push(...salesContracts());
@@ -163,3 +174,15 @@ function scenarioHTML(by,wait,plazo,titulo,own){const pre=Math.max(0,committedH(
 function offerScenario(f){const by={};let wait=0;for(const l of fLines(f)){const u=makeOrder(l.t,{W:l.W,H:l.H,cl:'',holes:l.holes});S.seq--;const r=unitHours(u);wait=Math.max(wait,r.wait);for(const k in r.by)by[k]=(by[k]||0)+r.by[k]*l.N}return scenarioHTML(by,wait,f.plazo,'Escenario: cuánto te tardarías')}
 function conScenario(cid){const con=S.cons.find(c=>c.id===cid);if(!con)return;const by={};let wait=0;for(const o of S.ord.filter(x=>x.cid===cid)){const r=unitHours(o);wait=Math.max(wait,r.wait);for(const k in r.by)by[k]=(by[k]||0)+r.by[k]}
  const left=Math.max(1,con.start+con.plazo-S.day),own=pendingWork().ord.filter(x=>x.o.cid===cid).reduce((a,x)=>a+x.h,0);showModal({title:`📊 ${esc(con.emp)}`,html:`<p class="mut">Lo que falta de ${con.N-con.del} unidades. Quedan ${left} días de plazo.</p>${scenarioHTML(by,wait,left,'Escenario de lo que falta',own)}`,buttons:[['Cerrar',null]]})}
+
+// Reporte del gerente general al pasar el día
+function gerReport(cash0){const d=Math.round(S.cash-cash0),pw=pendingWork(),dn=pw.tot>0?daysNeeded(pw):null,act=S.cons.filter(c=>c.st==='activo');
+ const body=(S.report||[]).map(x=>/Reporte|atendió ventas|Logística/.test(x)?`<h4>${x}</h4>`:`<p>${x}</p>`).join('');
+ showModal({title:`🧑‍💼 Reporte del día · ${DIAS[(S.day-2+7)%7]}`,html:`<div class="kv"><span>Efectivo</span><b>${fmt(S.cash)} <span class="${d>=0?'pos':'neg'}">(${d>=0?'+':''}${fmt(d)})</span></b></div>
+  <div class="kv"><span>Trabajos en proceso</span><b>${S.ord.filter(o=>!o.cid).length}</b></div>${act.map(c=>`<div class="kv"><span>${c.ic} ${esc(c.emp)}</span><b>${c.del}/${c.N} entregadas</b></div>`).join('')}
+  ${dn?`<div class="kv"><span>Trabajo pendiente</span><b>${Math.round(pw.tot)} h ≈ ${Math.max(1,Math.ceil(dn.days))} día${Math.ceil(dn.days)>1?'s':''}</b></div>`:''}
+  ${S.req.length?`<div class="kv"><span>Clientes esperando respuesta</span><b>${S.req.length}</b></div>`:''}
+  <div class="rep" style="margin-top:8px">${body||'<p class="mut">Sin novedades.</p>'}</div>
+  <label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="gpop" style="width:22px;height:22px;min-height:0;flex:none;margin:0;padding:0" ${S.gerPop===false?'':'checked'}> Mostrarme este reporte cada día</label>`,
+  buttons:[['👍 Entendido',null,'gold'],['▶ Pasar otro día',()=>setTimeout(()=>{if(S)document.querySelector('#ft button')&&document.querySelector('#ft button').click()},50)]],
+  onDraw:el=>{const c=el.querySelector('#gpop');if(c)c.onchange=()=>{S.gerPop=c.checked;save()}}})}

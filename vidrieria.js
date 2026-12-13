@@ -82,7 +82,7 @@ const mon=()=>Math.floor((S.day-1)/DPM)+1,dom=()=>(S.day-1)%DPM+1,pf=()=>Math.po
 const hrsMax=()=>9;
 const rent=m=>Math.round(LOC[(S.lvl||1)-1].renta*Math.pow(1.03,(m||mon())-1)/10)*10;
 const tF=()=>S.factory?.3:1;
-const monthCosts=()=>{const c=[['Renta del local',rent()],['Luz, agua e internet',700]];for(const e of S.emp||[])c.push([`Sueldo: ${e.n} (${ROLES[e.r].n})`,e.sal]);for(const k in TOOLS)if(S.tools[k]&&TOOLS[k].mes)c.push([k==='ia'?'Suscripción Asistente IA':k==='camion'?'Diésel del camión':'Gasolina del pickup',TOOLS[k].mes]);for(const l of S.loans||[])if(l.start<mon())c.push([`Cuota: ${LENDERS[l.k].n.split(' ·')[0]}`,l.cuota]);if((S.arrears||0)>0)c.push(['⚠️ Deuda atrasada (con mora)',S.arrears]);return c};
+const monthCosts=()=>{const c=[['Renta del local',rent()],['Luz, agua e internet',700]];for(const e of S.emp||[])c.push([`Sueldo: ${e.n} (${ROLES[e.r].n})`,e.sal]);if(typeof remoteN==='function'&&remoteN())c.push([`Internet y teléfono (${remoteN()} desde casa)`,remoteN()*REMOTO]);for(const k in TOOLS)if(S.tools[k]&&TOOLS[k].mes)c.push([k==='ia'?'Suscripción Asistente IA':k==='camion'?'Diésel del camión':'Gasolina del pickup',TOOLS[k].mes]);for(const l of S.loans||[])if(l.start<mon())c.push([`Cuota: ${LENDERS[l.k].n.split(' ·')[0]}`,l.cuota]);if((S.arrears||0)>0)c.push(['⚠️ Deuda atrasada (con mora)',S.arrears]);return c};
 const matF=()=>(S.emp||[]).some(e=>e.r==='cont')?.92:1;
 const costsTot=()=>monthCosts().reduce((a,c)=>a+c[1],0);
 const cutT=()=>S.tools.cnc2?.02:S.tools.cnc?.05:S.tools.mesa?.17:.25;
@@ -389,13 +389,13 @@ function iaSay(k,text,q){chat.push({me:1,t:q||(IAQ.find(x=>x[0]===k)||[,'Organiz
 function iaAsk(){const v=($('iaq').value||'').trim();if(!v)return;const k=iaRoute(v)||'estado';iaSay(k,null,v)}
 
 // ---------- fin del día / mes ----------
-function endDay(){const wasEnd=dom()===DPM;
+function endDay(){const wasEnd=dom()===DPM,cash0=S.cash;
  BATCH=true;S.report=[...bodegaRun(),...managerRun(),...choferRun()];S.idleY=(S.emp||[]).filter(e=>ROLES[e.r].does.length).reduce((a,e)=>a+Math.max(0,e.hrs),0);BATCH=false;S.req=[];
  if(wasEnd&&!monthEnd())return;
  S.day++;S.hrs=hrsMax();for(const e of S.emp||[])e.hrs=ROLES[e.r].does.length?8+(S.extra||0):8;if(S.extra&&teamWorkers().length){const xc=extraDayCost();money(-xc);S.ms.extra=(S.ms.extra||0)+xc;log(`⏰ Horas extra del equipo: ${fmt(xc)}.`)}if(S.day-(S.candDay||0)>=7)genCands();
  for(const o of [...S.ord]){if(o.fab&&o.fab<=S.day&&!allCut(o)){o.pcs=piecesOf(o.t,o.mW||o.W,o.mH||o.H,o).map(p=>({...p,cut:true,q:88}));const fs=o.steps.find(s=>s.k==='fabrica');if(fs){fs.done=true;fs.q=88}delete o.fab;log(`🚚 Llegó de la fábrica el templado de ${esc(o.cl)}.`)}
   if(!o.cid&&S.day>o.due+3){S.ord=S.ord.filter(x=>x!==o);money(-o.paid);S.rep=clamp(S.rep-10,0,100);log(`😠 ${o.cl} canceló ${o.n} por el atraso: le devolviste ${fmt(o.paid)}. Reputación −10.`);toast(`😠 ${o.cl} canceló su pedido y pidió su dinero`)}}
- contractsDaily();const bidRep=resolveBids();genOffers();genRequests();BATCH=true;S.report.push(...bidRep,...vacDaily(),...claimsDaily(),...salesRun());BATCH=false;tab=tab==='ia'?'ia':'ped';save();render();toTabs();if(has('ia')&&S.brief!==false&&!Modals.length)morningBrief();
+ contractsDaily();const bidRep=resolveBids();genOffers();genRequests();BATCH=true;S.report.push(...bidRep,...vacDaily(),...claimsDaily(),...salesRun());BATCH=false;tab=tab==='ia'?'ia':'ped';save();render();toTabs();if(hasRole('gerT')&&S.gerPop!==false&&!Modals.length&&!BATCH)gerReport(cash0);else if(has('ia')&&S.brief!==false&&!Modals.length)morningBrief();
  const att=(S.report.find(x=>/Atendió a/.test(x))||'').match(/Atendió a (\d+)/);toast(att?`☀️ ${DIAS[(S.day-1)%7]}: tu gerente comercial atendió a ${att[1]} cliente${att[1]==='1'?'':'s'}`:`☀️ ${DIAS[(S.day-1)%7]}: ${S.req.length} cliente${S.req.length===1?'':'s'} nuevo${S.req.length===1?'':'s'}`)}
 function monthEnd(){const m=mon(),costs=monthCosts(),tot=costs.reduce((a,c)=>a+c[1],0);
  const had=S.arrears||0,paid=Math.max(0,Math.min(S.cash,tot)),short=Math.round(tot-paid);money(-paid);let credMsg='',emb='';

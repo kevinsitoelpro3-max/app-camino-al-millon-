@@ -3,10 +3,10 @@
 // jefes de proyecto y crédito industrial.
 'use strict';
 const LOC=[
- {n:'Taller pequeño',ic:'🏠',renta:4000,max:4,cost:0,rep:0,clients:0,d:'Donde empieza todo: espacio para 4 personas y herramientas de mano.'},
- {n:'Local comercial',ic:'🏪',renta:9000,max:10,cost:30000,rep:55,clients:2,d:'Vitrina a la calle: +2 clientes al día, espacio para 10 personas, mesa CNC, camión y biseladora.'},
- {n:'Bodega industrial',ic:'🏭',renta:22000,max:20,cost:120000,rep:70,clients:3,d:'+3 clientes al día, 20 personas, horno de templado, maquinaria grande y proyectos de 100+ unidades.'},
- {n:'Planta de procesamiento',ic:'🏗️',renta:55000,max:40,cost:450000,rep:80,clients:5,d:'+5 clientes al día, 40 personas, línea de templado industrial, centros comerciales y el camino a tu propia fábrica.'}];
+ {n:'Taller pequeño',ic:'🏠',renta:4000,max:4,cost:0,rep:0,clients:0,d:'Donde empieza todo: espacio para 4 personas en el taller y herramientas de mano.'},
+ {n:'Local comercial',ic:'🏪',renta:9000,max:10,cost:30000,rep:55,clients:2,d:'Vitrina a la calle: +2 clientes al día, espacio para 10 personas en el taller, mesa CNC, camión y biseladora.'},
+ {n:'Bodega industrial',ic:'🏭',renta:22000,max:20,cost:120000,rep:70,clients:3,d:'+3 clientes al día, 20 personas en el taller, horno de templado, maquinaria grande y proyectos de 100+ unidades.'},
+ {n:'Planta de procesamiento',ic:'🏗️',renta:55000,max:40,cost:450000,rep:80,clients:5,d:'+5 clientes al día, 40 personas en el taller, línea de templado industrial, centros comerciales y el camino a tu propia fábrica.'}];
 const FACTORY={c:3000000,rep:85,d:'Produces tu propio vidrio flotado: láminas 60% más baratas, templado 70% más barato y cada mes le vendes láminas a otras vidrierías.'};
 LENDERS.indus={n:'Banco del País · Crédito industrial',ic:'🏭',tasa:.12,plazos:[24,36,60],req:()=>(S.lvl||1)>=3&&S.rep>=70,reqTxt:'Bodega industrial y reputación 70',max:()=>(S.lvl||1)>=4?3000000:800000,ratio:.6};
 const maxEmp=()=>LOC[(S.lvl||1)-1].max;

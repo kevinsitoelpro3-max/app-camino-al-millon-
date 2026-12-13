@@ -60,7 +60,7 @@ function deliverReady(){const out=[];let tot=0,k=0;for(const o of [...S.ord])if(
  for(const c of S.cons)if(c.st==='activo'&&S.ord.some(o=>o.cid===c.id&&ready(o))){deliverUnits(c.id);out.push(`🏢 Entregó unidades a ${c.emp}`)}return out}
 function bodegaRun(){if(!hasRole('bod'))return [];const out=[];for(const g of Object.keys(GL)){const need=piecesFor(g).length;if(!need||S.stock[g]>=1)continue;const n=need>4?2:1,c=Math.round(GL[g].c*pf()*.9)*n;if(S.cash>c+1000){money(-c);S.stock[g]+=n;out.push(`📦 Compró ${n} lámina${n>1?'s':''} de ${GL[g].n} con descuento`)}}return out.length?['📦 Reporte de bodega:',...out]:[]}
 function managerRun(){if(!hasRole('gerT'))return [];const r=[...teamWork(true),...deliverReady()];return r.length?['🧑‍💼 Reporte del gerente general:',...r]:['🧑‍💼 Reporte del gerente general:','😌 No hubo trabajo pendiente para el equipo.']}
-function capLeft(days){return S.hrs+(days-1)*9+teamWorkers().reduce((a,e)=>a+(e.hrs+(days-1)*8)*.55,0)-committedH()}
+function capLeft(days){return S.hrs+(days-1)*9+teamWorkers().reduce((a,e)=>a+(e.hrs+(days-1)*(8+(S.extra||0)))*.55,0)-committedH()}
 function iaPick(r,pol){if(hoursOf(r)>capLeft(r.days)*.85)return -1;if(pol==='bajo')return 0;if(pol==='justo')return 1;if(pol==='alto')return 2;
  const opts=quoteOpts(r).map(([l,p,pr],k)=>({k,ev:pr*(p-r.mat-r.ex*pf())}));if(S.req.length>=4&&committedH()>capLeft(1))return 2;return opts.reduce((a,b)=>b.ev>a.ev?b:a).k}
 function salesRun(){const nv=(S.emp||[]).filter(e=>e.r==='vend').length,boss=hasRole('gerC');if(!nv&&!boss)return [];if(!S.req.length&&!S.cofs.some(f=>!f.gc&&!f.bid))return [];const out=['🤝 Reporte de ventas:'];let acc=0,rej=0,no=0;const cap=nv?nv*4:99;
@@ -130,3 +130,36 @@ function iaTeamAnswer(){const w=Object.entries(S.wk||{}).sort((a,b)=>b[1]-a[1]),
 function iaMarginAnswer(){const t=S.tot,r=[];if(t.comp)r.push(`${t.comp} cliente${t.comp>1?'s':''} se quej${t.comp>1?'aron':'ó'} por mala calidad (te descontaron 15%)`);if(t.pen)r.push(`pagaste ${fmt(t.pen)} en descuentos y multas por atraso`);if(t.rej)r.push(`te rechazaron ${t.rej} unidad${t.rej>1?'es':''} de contratos`);if(t.nofit)r.push(`${t.nofit} medida${t.nofit>1?'s':''} no cupieron (cortaste dos veces)`);if(t.broken)r.push(`se quebraron ${t.broken} piezas`);
  const sal=(S.emp||[]).reduce((a,e)=>a+e.sal,0);if(sal>avgIn()*.5&&avgIn())r.push(`los sueldos (${fmt(sal)}) se comen más de la mitad de lo que entra`);
  return r.length?`Lo que más te quita dinero: ${r.join('; ')}. ${t.comp||t.rej?'Sube la calidad: haz tú los pasos o contrata gente con más estrellas.':''}${t.pen?' Acepta menos trabajos o entrega antes.':''}`:'Vas bien: no veo pérdidas grandes. Para ganar más, cobra “Alto” cuando tengas mucha demanda y busca contratos.'}
+
+// ===== Horas extra y escenario de tiempos =====
+const EXTRA_OPTS=[0,2,3,4];
+const empH=()=>8+(S.extra||0);
+function extraDayCost(x){x=x==null?(S.extra||0):x;return Math.round(teamWorkers().reduce((a,e)=>a+e.sal/30/8*1.5*x,0))}
+function setExtra(x){S.extra=x;const tw=teamWorkers();save();render();toast(x?`⏰ Horas extra: +${x} h por trabajador desde mañana (${fmt(extraDayCost(x))} al día).`:'⏰ Sin horas extra desde mañana.')}
+function extraCard(){const tw=teamWorkers();if(!tw.length)return '';const x=S.extra||0;
+ return `<div class="card"><h3>⏰ Horas extra</h3><p class="mut">Tus trabajadores hacen 8 h. Con horas extra trabajan más cada día y se les paga 1.5× la hora (ley laboral). Empieza mañana.</p>
+ <div class="btns">${EXTRA_OPTS.map(o=>`<button class="${o===x?'':'sec'}" onclick="setExtra(${o})">${o?`+${o} h`:'Sin extra'}</button>`).join('')}</div>
+ <div class="kv"><span>Horas de tu equipo al día</span><b>${tw.length*8} h${x?` → ${tw.length*(8+x)} h`:''}</b></div>
+ <div class="kv"><span>Costo de horas extra</span><b>${x?`${fmt(extraDayCost(x))} al día · ${fmt(extraDayCost(x)*DPM)} al mes`:'Q0'}</b></div></div>`}
+// Horas que necesita un pedido (o una muestra de unidad) por paso
+function unitHours(o){const by={};let wait=0;for(const s of o.steps){if(s.done)continue;let h;
+  if(s.k==='cortar')h=(o.pcs.length?o.pcs.filter(p=>!p.cut).length:o.truePcs.length)*cutT();
+  else if(s.k==='fabrica'){if(has('hornoInd'))h=0;else if(o.fabNow||(!o.fab&&has('horno')))h=2;else{h=0;wait=Math.max(wait,o.fab?Math.max(0,o.fab-S.day):3)}}
+  else h=stepHours(o,s);if(h>0)by[s.k]=(by[s.k]||0)+h}return{by,wait}}
+// Simula: horas por paso, capacidad diaria por paso (tú + quien sabe hacerlo) y días
+function scenario(by,extra,pre){const eh=8+extra,tw=teamWorkers();const rows=[];let tot=0,days=0,bott=null;
+ for(const[k,h]of Object.entries(by)){if(h<=0)continue;const n=tw.filter(e=>canDo(e,k)).length,cap=9+n*eh*.85,d=h/cap;rows.push({k,h,n,cap,d});tot+=h;if(d>days){days=d;bott=k}}
+ const all=9+tw.length*eh*.85,dt=(tot+(pre||0))/all;if(dt>days){days=dt;bott=null}return{rows,tot,days:Math.ceil(days),bott,cap:all}}
+function scenarioHTML(by,wait,plazo,titulo,own){const pre=Math.max(0,committedH()-(own||0));const a=scenario(by,S.extra||0,pre),xs=EXTRA_OPTS.filter(x=>x>(S.extra||0));const b=xs.length?scenario(by,xs[xs.length-1],pre):null;
+ const tot=a.days+wait,ok=tot<=plazo;
+ let h=`<div class="card scen"><h3>📊 ${titulo||'Escenario de tiempo'}</h3>`;
+ h+=a.rows.map(r=>`<div class="kv"><span>${r.k==='fabrica'?'🔥 Templar en horno':STEP[r.k][0]+' '+STEP[r.k][1]} · ${Math.round(r.h)} h<br><small class="mut">${r.n?`tú + ${r.n} trabajador${r.n>1?'es':''}`:'solo tú'} · ${Math.round(r.cap)} h al día</small></span><b>${Math.max(1,Math.ceil(r.d))} día${Math.ceil(r.d)>1?'s':''}</b></div>`).join('');
+ if(wait)h+=`<div class="kv"><span>🏭 Espera del templado de la fábrica</span><b>+${wait} días</b></div>`;
+ h+=`<div class="kv"><span>Horas de trabajo en total</span><b>${Math.round(a.tot)} h</b></div>`;
+ if(pre>0)h+=`<div class="kv"><span>Trabajo que ya tienes pendiente</span><b>${Math.round(pre)} h</b></div>`;
+ h+=`<div class="kv"><span>Con tu equipo${S.extra?` (+${S.extra} h extra)`:''}</span><b class="${ok?'pos':'neg'}">≈ ${tot} días de ${plazo}</b></div>`;
+ if(b)h+=`<div class="kv"><span>Con +${xs[xs.length-1]} h extra<br><small class="mut">${fmt(extraDayCost(xs[xs.length-1]))} al día</small></span><b class="${b.days+wait<=plazo?'pos':'neg'}">≈ ${b.days+wait} días</b></div>`;
+ h+=`<p class="mut" style="margin:8px 0 0">${ok?'✅ Te alcanza el tiempo.':`⚠️ No alcanza: ${a.bott?`el cuello de botella es <b>${STEP[a.bott][1].toLowerCase()}</b>; contrata a alguien que lo haga o pon horas extra.`:'contrata más gente, pon horas extra o negocia +3 días.'}`}</p></div>`;return h}
+function offerScenario(f){const by={};let wait=0;for(const l of fLines(f)){const u=makeOrder(l.t,{W:l.W,H:l.H,cl:'',holes:l.holes});S.seq--;const r=unitHours(u);wait=Math.max(wait,r.wait);for(const k in r.by)by[k]=(by[k]||0)+r.by[k]*l.N}return scenarioHTML(by,wait,f.plazo,'Escenario: cuánto te tardarías')}
+function conScenario(cid){const con=S.cons.find(c=>c.id===cid);if(!con)return;const by={};let wait=0;for(const o of S.ord.filter(x=>x.cid===cid)){const r=unitHours(o);wait=Math.max(wait,r.wait);for(const k in r.by)by[k]=(by[k]||0)+r.by[k]}
+ const left=Math.max(1,con.start+con.plazo-S.day),own=pendingWork().ord.filter(x=>x.o.cid===cid).reduce((a,x)=>a+x.h,0);showModal({title:`📊 ${esc(con.emp)}`,html:`<p class="mut">Lo que falta de ${con.N-con.del} unidades. Quedan ${left} días de plazo.</p>${scenarioHTML(by,wait,left,'Escenario de lo que falta',own)}`,buttons:[['Cerrar',null]]})}

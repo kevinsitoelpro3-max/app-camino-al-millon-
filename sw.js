@@ -1,5 +1,5 @@
 // Cambia VERSION en cada actualización
-const VERSION='cam-25';
+const VERSION='cam-26';
 const FILES=['./','index.html','clasico.html','vidrieria.html','vidrieria.js','vidrieria-equipo.js','vidrieria-empresa.js','vidrieria-3d.js','vidrieria-vista.js','comun.css','comun.js','manifest.json','three.min.js','OrbitControls.js','icon-192.png','icon-512.png','icon-maskable.png','fonts/fonts.css','fonts/Figtree-0.woff2','fonts/PlayfairDisplay-1.woff2'];
 // 'reload' y 'no-cache' evitan la copia de 10 minutos que guarda el navegador: siempre se pregunta al servidor si hay versión nueva
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))))});

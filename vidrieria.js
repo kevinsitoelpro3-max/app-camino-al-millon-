@@ -264,7 +264,7 @@ function iaContract(f){let prof=f.monto;for(const l of fLines(f)){const u=makeOr
  if(missing(f.need).length)tips.push(`🧰 Te falta: ${missing(f.need).map(k=>TOOLS[k].n).join(', ')}.`);
  return `<div class="ia"><b>🤖 Análisis de la IA</b><div class="kv"><span>Ganancia estimada</span><b class="${prof>0?'pos':'neg'}">${fmt(prof)}</b></div><div class="kv"><span>Por hora de trabajo</span><b>${fmt(ph)}/h</b></div><div class="kv"><span>¿Te alcanza el tiempo?</span><b>${fits?'✅ Sí':'⚠️ Justo o no'}</b></div>${tips.map(t=>`<p style="margin:6px 0 0">${t}</p>`).join('')||'<p style="margin:6px 0 0">✅ Se ve buen contrato. Puedes firmarlo así.</p>'}</div>`}
 function openOffer(id){const f=S.cofs.find(x=>x.id===id);if(!f)return;
- showModal({title:`${f.ic} ${esc(f.emp)}`,html:()=>`${contractDoc(f)}${has('ia')?iaContract(f):''}
+ showModal({title:`${f.ic} ${esc(f.emp)}`,html:()=>`${contractDoc(f)}${offerScenario(f)}${has('ia')?iaContract(f):''}
   ${f.won?`<div class="hint">🏆 Ganaste esta licitación con ${fmt(f.monto)}. Fírmala antes de que venza.</div>`:f.bid?`<p class="mut">Licitación pública: presentas tu oferta en sobre cerrado y pagas una fianza de sostenimiento de 2% (se devuelve si no ganas). El ${DIAS[(f.exp-1)%7]} se abren las ofertas.</p>`:`<h4>Negociar <span class="mut" style="text-transform:none;letter-spacing:0">Paciencia: ${'●'.repeat(f.pat)}${'○'.repeat(3-f.pat)}</span></h4><div class="btns"><button class="sec" data-ng="precio">💬 +8% precio</button><button class="sec" data-ng="plazo">💬 +3 días</button><button class="sec" data-ng="ant" ${f.ant>=.5?'disabled':''}>💬 50% anticipo</button></div>`}
   ${reqOk(f)?'':`<div class="hint">Para firmar necesitas: ${[...missing(f.need).map(k=>TOOLS[k].n),S.rep<CT[f.k].rep?`reputación ${CT[f.k].rep}`:''].filter(Boolean).join(', ')}.</div>`}`,
   buttons:[[f.bid&&!f.won?'📨 Presentar oferta':'✍️ Firmar contrato',()=>f.bid&&!f.won?bidOffer(f):signOffer(f),'gold'],['Cerrar',null]],
@@ -309,8 +309,8 @@ function pendingWork(){const by={},ord=[];let tot=0;for(const o of S.ord){let oh
   if(h>0){by[s.k]=(by[s.k]||0)+h;oh+=h}}if(oh>0)ord.push({o,h:oh});tot+=oh}return{tot,by,ord}}
 function committedH(){return pendingWork().tot}
 // Capacidad diaria para un tipo de paso: tú (9 h) más quienes del equipo lo saben hacer.
-function capFor(k){return 9+(S.emp||[]).filter(e=>ROLES[e.r]&&ROLES[e.r].does.includes(k)).length*8}
-function daysNeeded(pw){const team=9+(S.emp||[]).filter(e=>ROLES[e.r]&&ROLES[e.r].does.length).length*8;let d=pw.tot/team,bott=null;for(const[k,h]of Object.entries(pw.by)){const dk=h/capFor(k);if(dk>d){d=dk;bott=k}}return{days:d,bott,team}}
+function capFor(k){return 9+(S.emp||[]).filter(e=>ROLES[e.r]&&ROLES[e.r].does.includes(k)).length*(8+(S.extra||0))}
+function daysNeeded(pw){const team=9+(S.emp||[]).filter(e=>ROLES[e.r]&&ROLES[e.r].does.length).length*(8+(S.extra||0));let d=pw.tot/team,bott=null;for(const[k,h]of Object.entries(pw.by)){const dk=h/capFor(k);if(dk>d){d=dk;bott=k}}return{days:d,bott,team}}
 // Acomoda piezas en retazos y láminas (abajo-izquierda, ambas orientaciones) para saber cuántas láminas se necesitan.
 function packEstimate(pieces,rets){const bins=rets.map(r=>({w:r.w,h:r.h,p:[],ret:1}));let sheets=0,fromRet=0,unfit=0;
  const fits=(b,x,y,w,h)=>x+w<=b.w&&y+h<=b.h&&!b.p.some(q=>x<q.x+q.w&&x+w>q.x&&y<q.y+q.h&&y+h>q.y);
@@ -392,7 +392,7 @@ function iaAsk(){const v=($('iaq').value||'').trim();if(!v)return;const k=iaRout
 function endDay(){const wasEnd=dom()===DPM;
  BATCH=true;S.report=[...bodegaRun(),...managerRun(),...choferRun()];S.idleY=(S.emp||[]).filter(e=>ROLES[e.r].does.length).reduce((a,e)=>a+Math.max(0,e.hrs),0);BATCH=false;S.req=[];
  if(wasEnd&&!monthEnd())return;
- S.day++;S.hrs=hrsMax();for(const e of S.emp||[])e.hrs=8;if(S.day-(S.candDay||0)>=7)genCands();
+ S.day++;S.hrs=hrsMax();for(const e of S.emp||[])e.hrs=ROLES[e.r].does.length?8+(S.extra||0):8;if(S.extra&&teamWorkers().length){const xc=extraDayCost();money(-xc);S.ms.extra=(S.ms.extra||0)+xc;log(`⏰ Horas extra del equipo: ${fmt(xc)}.`)}if(S.day-(S.candDay||0)>=7)genCands();
  for(const o of [...S.ord]){if(o.fab&&o.fab<=S.day&&!allCut(o)){o.pcs=piecesOf(o.t,o.mW||o.W,o.mH||o.H,o).map(p=>({...p,cut:true,q:88}));const fs=o.steps.find(s=>s.k==='fabrica');if(fs){fs.done=true;fs.q=88}delete o.fab;log(`🚚 Llegó de la fábrica el templado de ${esc(o.cl)}.`)}
   if(!o.cid&&S.day>o.due+3){S.ord=S.ord.filter(x=>x!==o);money(-o.paid);S.rep=clamp(S.rep-10,0,100);log(`😠 ${o.cl} canceló ${o.n} por el atraso: le devolviste ${fmt(o.paid)}. Reputación −10.`);toast(`😠 ${o.cl} canceló su pedido y pidió su dinero`)}}
  contractsDaily();const bidRep=resolveBids();genOffers();genRequests();BATCH=true;S.report.push(...bidRep,...vacDaily(),...claimsDaily(),...salesRun());BATCH=false;tab=tab==='ia'?'ia':'ped';save();render();toTabs();if(has('ia')&&S.brief!==false&&!Modals.length)morningBrief();

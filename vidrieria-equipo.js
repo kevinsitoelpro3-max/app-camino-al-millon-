@@ -1,6 +1,6 @@
 // =================== Vidriería: equipo, gerentes e IA de apoyo ===================
 'use strict';
-const DEPS={ger:['🧑‍💼','Gerencia','Coordina a todos los departamentos cada día.'],mkt:['📣','Marketing','Trae clientes nuevos y lanza campañas.'],ven:['🤝','Ventas','Atiende clientes y negocia contratos.'],cor:['✂️','Corte','Corta las piezas en la mesa.'],arm:['🔧','Armado y acabado','Arma aluminio, pule, perfora y esmerila.'],ins:['🛠️','Instalación','Mide en sitio e instala.'],bod:['📦','Bodega y compras','Compra el vidrio a tiempo y más barato.'],con:['🧮','Contabilidad','Cuida los números y recupera el IVA.']};
+const DEPS={ger:['🧑‍💼','Gerencia','Coordina a todos los departamentos cada día.'],mkt:['📣','Marketing','Trae clientes nuevos y lanza campañas.'],ven:['🤝','Ventas','Atiende clientes y negocia contratos.'],cor:['✂️','Corte','Corta las piezas en la mesa.'],arm:['🔧','Armado y acabado','Arma aluminio, pule, perfora y esmerila.'],ins:['🛠️','Instalación','Mide en sitio e instala.'],bod:['📦','Bodega y compras','Compra el vidrio a tiempo y más barato.'],log:['🚚','Logística','Entrega lo listo con tus vehículos.'],pos:['☎️','Atención al cliente','Reclamos, garantías y clientes que vuelven.'],con:['🧮','Contabilidad','Cuida los números y recupera el IVA.']};
 const ROLES={
  ayud:{n:'Ayudante',ic:'👷',dep:'arm',does:['armar','pulir','fabrica'],base:3900,q:[64,82],col:'#e67e22',d:'Arma aluminio y pule cantos.'},
  cort:{n:'Cortador',ic:'✂️',dep:'cor',does:['cortar'],base:4500,q:[70,94],col:'#2a7fa8',d:'Corta las piezas en la mesa. Con más estrellas, casi no quiebra.'},
@@ -11,24 +11,27 @@ const ROLES={
  mkt:{n:'Encargado de marketing',ic:'📣',dep:'mkt',does:[],base:5000,col:'#fd79a8',d:'+2 clientes al día y puede lanzar campañas en redes.'},
  bod:{n:'Bodeguero (compras)',ic:'📦',dep:'bod',does:[],base:4000,col:'#a0522d',d:'Compra el vidrio que falta cada mañana con 10% de descuento del proveedor.'},
  cont:{n:'Contador',ic:'🧮',dep:'con',does:[],base:5500,col:'#636e72',d:'Recupera el IVA: materiales 8% más baratos. Te da el estado de resultados cada mes.'},
+ chof:{n:'Chofer',ic:'🚚',dep:'log',does:[],base:4200,col:'#d35400',d:'Con pickup o camión: entrega todo lo listo al cerrar el día e instalaciones 30 min más rápidas.'},
+ aten:{n:'Atención al cliente',ic:'☎️',dep:'pos',does:[],base:4000,col:'#00b894',d:'Resuelve reclamos de garantía solo, evita descuentos por quejas y +5% de clientes que aceptan.'},
+ jproy:{n:'Jefe de proyecto',ic:'📐',dep:'ger',does:[],base:11000,col:'#0984e3',d:'Se asigna a un proyecto: el equipo le da prioridad y la calidad de esas unidades sube 6.'},
  gerT:{n:'Gerente general',ic:'🧑‍💼',dep:'ger',does:[],base:9000,mgr:1,col:'#34495e',d:'Al cerrar cada día reparte el trabajo entre todos los departamentos, compra vidrio si falta y entrega lo que esté listo.'},
  gerC:{n:'Jefe de ventas',ic:'💼',dep:'ven',does:[],base:8500,mgr:1,col:'#2c3e50',d:'Negocia los contratos nuevos y sube 5% la probabilidad de que los clientes acepten. Si no hay vendedores, atiende él.'}};
 const NOMBRES=['Carlos','María','José','Ana','Luis','Rosa','Pedro','Sofía','Juan','Karla','Miguel','Lucía','Byron','Wendy','Edgar','Mayra','Selvin','Heidy','Otto','Glendy','Brenda','Wilson'];
 const APELL=['López','García','Pérez','Ajú','Cifuentes','Morales','Xicará','Hernández','Coc','Méndez','Batz','Ramírez','Tzoc','Orellana'];
 const FRASES=['Trabajé 3 años en una vidriería de la zona 1.','Soy puntual y aprendo rápido.','Sé manejar pickup y tengo licencia.','Hice instalaciones en edificios de la zona 10.','Busco estabilidad y crecer con ustedes.','Tengo experiencia con aluminio serie 25 y 35.','Me recomendó Don Beto, el de la ferretería.'];
-const MAXEMP=14;
+
 const teamWorkers=()=>(S.emp||[]).filter(e=>ROLES[e.r].does.length);
 const hasRole=r=>(S.emp||[]).some(e=>e.r===r);
 function mkEmp(r,sk){const R=ROLES[r];return{id:S.seq++,n:pick(NOMBRES)+' '+pick(APELL),r,sk,sal:Math.round(R.base*(.8+.1*sk)/50)*50,xp:0,hrs:0,av:pick(['👨','👩','🧔','👱‍♀️','👨‍🦱','👩‍🦱','👴']),fr:pick(FRASES)}}
-function genCands(){const pool=Object.keys(ROLES).filter(k=>!(ROLES[k].mgr&&S.rep<45));S.cands=Array.from({length:3},()=>{const r=pick(pool);return mkEmp(r,clamp(rint(1,3)+(Math.random()<.25?2:0)+(S.rep>=75?1:0),1,5))});S.candDay=S.day}
+function genCands(){const pool=Object.keys(ROLES).filter(k=>!(ROLES[k].mgr&&S.rep<45)&&!(k==='jproy'&&(S.lvl||1)<2));S.cands=Array.from({length:3},()=>{const r=pick(pool);return mkEmp(r,clamp(rint(1,3)+(Math.random()<.25?2:0)+(S.rep>=75?1:0),1,5))});S.candDay=S.day}
 const canDo=(e,k)=>ROLES[e.r].does.includes(k);
 function empQ(e,k){const R=ROLES[e.r];return Math.round(clamp(R.q[0]+(R.q[1]-R.q[0])*(e.sk-1)/4+rnd(-4,4),30,99))}
 function bestEmp(k,h){return teamWorkers().filter(e=>canDo(e,k)&&e.hrs+1e-9>=h).sort((a,b)=>b.sk-a.sk||b.hrs-a.hrs)[0]||null}
 function empXp(e){e.xp=(e.xp||0)+1;if(e.xp>=15*e.sk&&e.sk<5){e.sk++;e.xp=0;const old=e.sal;e.sal=Math.round(e.sal*1.1/50)*50;log(`⭐ ${e.n} subió a ${e.sk} estrellas como ${ROLES[e.r].n.toLowerCase()}. Su sueldo pasa de ${fmt(old)} a ${fmt(e.sal)}.`)}}
-function hireEmp(id){const c=(S.cands||[]).find(x=>x.id===id);if(!c)return;if(S.emp.length>=MAXEMP)return toast(`Tu taller tiene espacio para ${MAXEMP} personas.`);if(ROLES[c.r].mgr&&hasRole(c.r))return toast('Ya tienes un '+ROLES[c.r].n.toLowerCase()+'.');
+function hireEmp(id){const c=(S.cands||[]).find(x=>x.id===id);if(!c)return;if(S.emp.length>=maxEmp())return toast(`Tu ${LOC[(S.lvl||1)-1].n.toLowerCase()} tiene espacio para ${maxEmp()} personas. Múdate a un local más grande.`);if(ROLES[c.r].mgr&&hasRole(c.r))return toast('Ya tienes un '+ROLES[c.r].n.toLowerCase()+'.');
  c.hrs=0;S.emp.push(c);S.cands=S.cands.filter(x=>x!==c);log(`${ROLES[c.r].ic} Contrataste a ${c.n} como ${ROLES[c.r].n.toLowerCase()} (${'⭐'.repeat(c.sk)}, ${fmt(c.sal)} al mes). Empieza mañana.`);SFX.win();toast(`${c.av} ${c.n.split(' ')[0]} empieza mañana`);save();render()}
 function fireEmp(id){const e=S.emp.find(x=>x.id===id);if(!e)return;confirmBox(`¿Despedir a ${e.n}?`,`Le pagas una indemnización de medio sueldo: ${fmt(e.sal/2)}.`,()=>{money(-Math.round(e.sal/2));S.emp=S.emp.filter(x=>x!==e);log(`👋 Despediste a ${e.n}.`);save();render()})}
-function migrateVid(s){if(!s)return s;s.emp=s.emp||[];s.cands=s.cands||[];s.pol=s.pol||'auto';if(s.brief===undefined)s.brief=true;s.wk=s.wk||{};s.report=s.report||[];
+function migrateVid(s){if(!s)return s;s.lvl=s.lvl||1;s.claims=s.claims||[];s.emp=s.emp||[];s.cands=s.cands||[];s.pol=s.pol||'auto';if(s.brief===undefined)s.brief=true;s.wk=s.wk||{};s.report=s.report||[];
  if(s.staff){const S0=S;S=s;if(s.staff.ayudante)s.emp.push(Object.assign(mkEmp('ayud',3),{hrs:8}));if(s.staff.maestro)s.emp.push(Object.assign(mkEmp('maes',4),{hrs:8}));S=S0;delete s.staff}
  if(!s.cands.length){const S0=S;S=s;genCands();S=S0}return s}
 
@@ -44,7 +47,7 @@ function autoCutAll(prefer,autoBuy,onlyG){const out=[];let tot=0,br=0;
    const r=doCut(mode,who,true);if(!r){cut=null;break}tot+=r.ok;br+=r.br}}
  cut=null;sel=null;if(tot||br)out.push(`✂️ ${tot} pieza${tot===1?'':'s'} cortada${tot===1?'':'s'}${br?` (${br} quebrada${br>1?'s':''})`:''}`);return out}
 // El equipo avanza los pasos de los trabajos, del más urgente al menos urgente.
-function teamSteps(){let n=0,guard=0,prog=true;while(prog&&guard++<200){prog=false;for(const o of [...S.ord].sort((a,b)=>a.due-b.due)){const s=curStep(o);if(!s||s.k==='cortar'||(s.k==='fabrica'&&!o.fabNow)||stepNeed(o,s).length)continue;
+function teamSteps(){let n=0,guard=0,prog=true;while(prog&&guard++<200){prog=false;for(const o of [...S.ord].sort((a,b)=>((conPM(b.cid)?1:0)-(conPM(a.cid)?1:0))||a.due-b.due)){const s=curStep(o);if(!s||s.k==='cortar'||(s.k==='fabrica'&&!o.fabNow)||stepNeed(o,s).length)continue;
   const e=bestEmp(s.k,stepHours(o,s));if(!e)continue;doStep(o.id,'emp');if(s.done){n++;prog=true}}}return n}
 function teamWork(autoBuy){const out=[];out.push(...autoCutAll('team',autoBuy));const n=teamSteps();if(n)out.push(`🛠️ Tu equipo avanzó ${n} paso${n>1?'s':''}`);out.push(...autoCutAll('team',autoBuy));const n2=teamSteps();if(n2)out.push(`🛠️ …y ${n2} paso${n2>1?'s':''} más`);return out}
 function deliverReady(){const out=[];let tot=0,k=0;for(const o of [...S.ord])if(!o.cid&&ready(o)){tot+=deliver(o.id,true)||0;k++}if(k)out.push(`📦 Entregó ${k} trabajo${k>1?'s':''} y cobró ${fmt(tot)}`);

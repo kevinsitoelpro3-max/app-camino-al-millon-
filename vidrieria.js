@@ -293,12 +293,57 @@ function contractsDaily(){for(const con of S.cons){if(con.st==='activo'){const h
   if(con.st==='garantia'&&S.day>=con.retDay){const avg=con.qs.reduce((a,b)=>a+b,0)/Math.max(1,con.qs.length),r=Math.round(con.monto*con.ret*(avg>=65?1:.5));money(r);S.tot.gan+=r;con.st='cerrado';S.rep=clamp(S.rep+4,0,100);log(`💰 ${con.emp} pagó la garantía: ${fmt(r)} (calidad promedio ${Math.round(avg)}).`)}}}
 
 // ---------- asistente IA ----------
-function committedH(){let h=0;for(const o of S.ord)for(const s of o.steps)if(!s.done)h+=s.k==='cortar'?o.pcs.filter(p=>!p.cut).length*cutT()||o.truePcs.length*cutT():s.h;return h}
+// ---------- lo que la IA sabe del taller ----------
+// Horas que faltan, por paso y por trabajo, con las mismas reglas que el juego (herramientas incluidas).
+function pendingWork(){const by={},ord=[];let tot=0;for(const o of S.ord){let oh=0;for(const s of o.steps){if(s.done)continue;let h;
+  if(s.k==='cortar'){const n=o.pcs.length?o.pcs.filter(p=>!p.cut).length:o.truePcs.length;h=n*cutT()}else if(s.k==='fabrica')h=o.fabNow?stepHours(o,s):0;else h=stepHours(o,s);
+  if(h>0){by[s.k]=(by[s.k]||0)+h;oh+=h}}if(oh>0)ord.push({o,h:oh});tot+=oh}return{tot,by,ord}}
+function committedH(){return pendingWork().tot}
+// Capacidad diaria para un tipo de paso: tú (9 h) más quienes del equipo lo saben hacer.
+function capFor(k){return 9+(S.emp||[]).filter(e=>ROLES[e.r]&&ROLES[e.r].does.includes(k)).length*8}
+function daysNeeded(pw){const team=9+(S.emp||[]).filter(e=>ROLES[e.r]&&ROLES[e.r].does.length).length*8;let d=pw.tot/team,bott=null;for(const[k,h]of Object.entries(pw.by)){const dk=h/capFor(k);if(dk>d){d=dk;bott=k}}return{days:d,bott,team}}
+// Acomoda piezas en retazos y láminas (abajo-izquierda, ambas orientaciones) para saber cuántas láminas se necesitan.
+function packEstimate(pieces,rets){const bins=rets.map(r=>({w:r.w,h:r.h,p:[],ret:1}));let sheets=0,fromRet=0,unfit=0;
+ const fits=(b,x,y,w,h)=>x+w<=b.w&&y+h<=b.h&&!b.p.some(q=>x<q.x+q.w&&x+w>q.x&&y<q.y+q.h&&y+h>q.y);
+ const place=(b,pc)=>{for(const[w,h]of[[pc.w,pc.h],[pc.h,pc.w]]){if(w>b.w||h>b.h)continue;for(let y=0;y+h<=b.h;y+=U)for(let x=0;x+w<=b.w;x+=U)if(fits(b,x,y,w,h)){b.p.push({x,y,w,h});return true}}return false};
+ for(const pc of [...pieces].sort((a,b)=>b.w*b.h-a.w*a.h)){if(Math.min(pc.w,pc.h)>Math.min(SW,SH)||Math.max(pc.w,pc.h)>Math.max(SW,SH)){unfit++;continue}let ok=false;
+  for(const b of bins)if(place(b,pc)){ok=true;if(b.ret)fromRet++;break}
+  if(!ok){const b={w:SW,h:SH,p:[]};bins.push(b);sheets++;place(b,pc)}}
+ return{sheets,fromRet,unfit}}
+function glassNeeds(){const out={};for(const g of Object.keys(GL)){const pend=piecesFor(g).map(z=>({w:z.p.w,h:z.p.h}));const rets=S.ret.filter(r=>r.g===g);const pk=packEstimate(pend,rets);
+  const unmeasured=S.ord.filter(o=>o.g===g&&o.meas&&!o.pcs.length&&o.steps.some(s=>s.k==='cortar'&&!s.done));
+  out[g]={stock:S.stock[g],rets:rets.length,pcs:pend.length,area:pend.reduce((a,p)=>a+p.w*p.h/1e4,0),sheets:pk.sheets,fromRet:pk.fromRet,short:Math.max(0,pk.sheets-S.stock[g]),unmeasured:unmeasured.length,price:Math.round(GL[g].c*pf()*matF()*(S.factory?.4:1)*((S.emp||[]).some(e=>e.r==='bod')?.9:1))}}
+ const temp=S.ord.filter(o=>o.g==='templado'&&o.steps.some(s=>s.k==='fabrica'&&!s.done));
+ return{byG:out,tempWait:temp.filter(o=>o.fab).length,tempNow:temp.filter(o=>o.fabNow).length,tempMeasure:temp.filter(o=>!o.fab&&!o.fabNow).length}}
+function iaBuyShort(){const gn=glassNeeds();let n=0,c=0;for(const[g,x]of Object.entries(gn.byG))if(x.short>0){const cost=x.price*x.short;if(S.cash<cost){toast(`No te alcanza para todo el ${GL[g].n}.`);continue}money(-cost);S.stock[g]+=x.short;n+=x.short;c+=cost}
+ if(n){log(`🤖 Compré ${n} lámina${n>1?'s':''} que faltaban (${fmt(c)}).`);SFX.coin();toast(`🟦 Compraste ${n} lámina${n>1?'s':''} por ${fmt(c)}`)}else toast('No falta vidrio para lo que tienes pendiente.');save();render()}
 function iaQuote(r){const H=hoursOf(r),cap=S.hrs+hrsMax()*(r.days-1),busy=committedH()*.7,fits=busy+H<=cap;const opts=quoteOpts(r).map(([l,p,pr])=>({l,p,pr,prof:p-r.mat-r.ex*pf()-(r.inst&&!has('pickup')?FLETE:0)}));
  const best=opts.reduce((a,b)=>b.prof*b.pr>a.prof*a.pr?b:a);const many=S.req.length>=4&&busy>hrsMax();const pickO=many?opts[2]:best;
  return fits?`🤖 Te conviene <b>${pickO.l}</b>: ganarías ≈${fmt(pickO.prof)} en ${h1(H)} (${fmt(pickO.prof/H)}/h).${many?' Tienes mucha demanda: cobra más.':''}`:`🤖 ⚠️ Ojo: ya tienes ≈${h1(busy)} comprometidas y este trabajo lleva ${h1(H)}. Si lo aceptas, probablemente te atrases.`}
-const IAQ=[['hoy','¿Qué hago hoy?'],['renta','¿Me alcanza para la renta?'],['herr','¿Qué herramienta compro?'],['mes','¿Cómo voy este mes?'],['con','¿Qué contrato me conviene?'],['corte','¿Cómo aprovecho mis retazos?'],['prest','¿Me conviene un préstamo?'],['equipo','¿A quién contrato?'],['margen','¿Por qué gano poco?']];
+const IAQ=[['hoy','¿Qué hago hoy?'],['trabajo','¿Cuánto trabajo me falta?'],['vidrio','¿Cuánto vidrio tengo y necesito?'],['renta','¿Me alcanza para la renta?'],['herr','¿Qué herramienta compro?'],['mes','¿Cómo voy este mes?'],['con','¿Qué contrato me conviene?'],['corte','¿Cómo aprovecho mis retazos?'],['prest','¿Me conviene un préstamo?'],['equipo','¿A quién contrato?'],['margen','¿Por qué gano poco?']];
+const r1=n=>(Math.round(n*10+1e-6)/10).toString().replace('.',',');
+function iaWorkAnswer(){const pw=pendingWork();if(pw.tot<=0)return 'No tienes trabajo pendiente: todos tus pedidos están listos o entregados. Buen momento para aceptar más clientes o buscar contratos.';
+ const dn=daysNeeded(pw),retail=pw.ord.filter(x=>!x.o.cid),cons={};for(const x of pw.ord)if(x.o.cid){cons[x.o.cid]=(cons[x.o.cid]||{h:0,n:0});cons[x.o.cid].h+=x.h;cons[x.o.cid].n++}
+ const steps=Object.entries(pw.by).sort((a,b)=>b[1]-a[1]).map(([k,h])=>`${STEP[k][0]} ${STEP[k][1].toLowerCase()} ${r1(h)} h`).join(', ');
+ const late=pw.ord.filter(x=>{const left=x.o.due-S.day+1;return left<=0||x.h>left*Math.max(1,9)}).map(x=>`${x.o.ic} ${x.o.n}${x.o.unit?' #'+x.o.unit:''}`);
+ let t=`Te faltan <b>${r1(pw.tot)} h</b> de trabajo en ${pw.ord.length} trabajo${pw.ord.length===1?'':'s'}: ${steps}.`;
+ if(retail.length)t+=`<br>• Pedidos de clientes: ${retail.length} (${r1(retail.reduce((a,x)=>a+x.h,0))} h).`;
+ for(const[cid,v]of Object.entries(cons)){const c=S.cons.find(z=>z.id===+cid);if(c)t+=`<br>• ${c.ic} ${esc(c.emp)}: ${v.n} unidad${v.n===1?'':'es'} sin terminar (${r1(v.h)} h).`}
+ t+=`<br>Con tu capacidad (${dn.team} h al día entre tú y tu equipo) terminarías en ≈<b>${r1(Math.max(.1,dn.days))} día${dn.days>1.05?'s':''}</b>.`;
+ if(dn.bott){const role={cortar:'cortador',pulir:'pulidor',instalar:'instalador',medir:'instalador',armar:'ayudante',taladrar:'pulidor',esmerilar:'pulidor',fabrica:'ayudante'}[dn.bott];t+=` El cuello de botella es <b>${STEP[dn.bott][1].toLowerCase()}</b> (${r1(pw.by[dn.bott])} h para ${capFor(dn.bott)} h diarias)${role?`: un ${role} más lo destraba`:''}.`}
+ if(late.length)t+=`<br>⚠️ En riesgo de atraso: ${late.slice(0,4).join(', ')}${late.length>4?` y ${late.length-4} más`:''}.`;return t}
+function iaGlassAnswer(){const gn=glassNeeds(),rows=[];let cost=0;
+ for(const[g,x]of Object.entries(gn.byG)){if(!x.stock&&!x.rets&&!x.pcs&&!x.unmeasured)continue;let r=`• <b>${GL[g].n}</b>: tienes ${x.stock} lámina${x.stock===1?'':'s'}${x.rets?` y ${x.rets} retazo${x.rets===1?'':'s'}`:''}.`;
+  if(x.pcs){r+=` Faltan cortar ${x.pcs} pieza${x.pcs===1?'':'s'} (${r1(x.area)} m²)`;r+=x.sheets?`: necesitas ${x.sheets} lámina${x.sheets===1?'':'s'}${x.fromRet?` (${x.fromRet} pieza${x.fromRet===1?' cabe':'s caben'} en retazos)`:''}.`:`: todo cabe en tus retazos.`;
+   if(x.short){r+=` <b class="neg">Te falta${x.short===1?'':'n'} ${x.short} (${fmt(x.price*x.short)})</b>.`;cost+=x.price*x.short}else r+=' ✅ Te alcanza.'}
+  if(x.unmeasured)r+=` Además hay ${x.unmeasured} trabajo${x.unmeasured===1?'':'s'} por medir (aún no sé sus piezas exactas).`;rows.push(r)}
+ const t=[];if(gn.tempMeasure)t.push(`${gn.tempMeasure} por medir`);if(gn.tempWait)t.push(`${gn.tempWait} en camino de la fábrica`);if(gn.tempNow)t.push(`${gn.tempNow} listos para templar en tu horno`);
+ return `${rows.length?rows.join('<br>'):'No tienes vidrio en bodega ni piezas pendientes.'}${t.length?`<br>• <b>Templado</b>: ${t.join(', ')}.`:''}${cost?`<br>🟦 Para cubrir todo te faltan ${fmt(cost)} en láminas. Toca “Comprar el vidrio que falta”.`:''}`}
+function iaStatus(){const pw=pendingWork(),gn=glassNeeds(),f=forecast();const short=Object.entries(gn.byG).filter(([,x])=>x.short);return `Así va tu taller: ${pw.tot>0?`te faltan ${r1(pw.tot)} h de trabajo`:'no tienes trabajo pendiente'}, ${short.length?`te falta vidrio (${short.map(([g,x])=>`${x.short} de ${GL[g].n}`).join(', ')})`:'el vidrio te alcanza'} y al fin de mes te quedarían ≈${fmt(f.proj)}. Pregúntame por trabajo, vidrio, renta, equipo, préstamos o contratos.`}
 function iaAnswer(k){const c=costsTot(),days=DPM-dom();
+ if(k==='trabajo')return iaWorkAnswer();
+ if(k==='vidrio')return iaGlassAnswer();
+ if(k==='estado')return iaStatus();
  if(k==='hoy'){const urg=[...S.ord].filter(o=>!o.cid||o.due-S.day<=2).sort((a,b)=>a.due-b.due).slice(0,4);return `Hoy tienes ${h1(S.hrs)}. ${S.req.length?`Primero atiende a ${S.req.length} cliente${S.req.length>1?'s':''} (te digo el mejor precio en cada uno). `:''}${urg.length?'Lo más urgente:<br>'+urg.map(o=>`• ${o.ic} ${o.n}${o.unit?' #'+o.unit:''} (${o.cid?'contrato':esc(o.cl)}): entrega ${o.due-S.day<=0?'¡hoy o atrasado!':`en ${o.due-S.day} días`}, sigue: ${curStep(o)?STEP[curStep(o).k][1]:'entregar'}`).join('<br>'):'No tienes trabajos pendientes.'}<br>Si quieres, toca “Organiza mi día” y pongo al equipo a trabajar.`}
  if(k==='renta'){let por=0;for(const o of S.ord)if(!o.cid&&o.due<=S.day+days)por+=o.price-o.paid;for(const con of S.cons)if(con.st==='activo'){const hv=con.monto*(1-con.ant-con.ret)/con.hit;for(const h of con.hitos)if(!h.paid&&h.due<=S.day+days)por+=hv}
   const tot=S.cash+por;return `Al final del mes (en ${days} día${days===1?'':'s'}) pagas ${fmt(c)}. Tienes ${fmt(S.cash)} y te faltan por cobrar ≈${fmt(por)} si entregas a tiempo. ${S.cash>=c?'✅ Ya tienes para la renta.':tot>=c?'🟡 Te alcanza solo si entregas lo pendiente a tiempo.':`🔴 Te faltan ≈${fmt(c-tot)}. Acepta trabajos rápidos (espejos, reposiciones) y no compres herramientas caras ahora.`}`}
@@ -316,9 +361,23 @@ function iaAnswer(k){const c=costsTot(),days=DPM-dom();
   `Un préstamo conviene si lo usas para algo que te deja más de lo que cuesta: ${lock.length?`por ejemplo <b>${TOOLS[lock[0]].n}</b> (${fmt(TOOLS[lock[0]].c)}), que te abre contratos que hoy no puedes firmar.`:'una herramienta que te abra trabajos nuevos o te ahorre horas.'} `+
   `Evita a Don Chepe salvo emergencia: 10% al mes es carísimo. ${LENDERS.banco.req()?'El banco (18% al año) es tu mejor opción.':'La cooperativa (26% al año) es la mejor opción que tienes ahora.'}`}
  return ''}
-function iaRoute(t){if(/contrat(o|ar)\s+(a|gente|personal)|emplead|trabajador|gerente|equipo|quién/i.test(t))return 'equipo';if(/gano poco|pierdo|p[eé]rdida|margen|por qué/i.test(t))return 'margen';if(/pr[eé]stamo|banco|deuda|cr[eé]dito|cooperativa/i.test(t))return 'prest';t=t.toLowerCase();if(/renta|alcanza|pagar|dinero|efectivo/.test(t))return 'renta';if(/herramienta|comprar|compro|invertir/.test(t))return 'herr';if(/contrato|licitaci/.test(t))return 'con';if(/retazo|cortar|corte|vidrio/.test(t))return 'corte';if(/mes|voy|gan/.test(t))return 'mes';if(/hoy|hacer|hago|plan|día|dia/.test(t))return 'hoy';return null}
+// Entiende la pregunta por palabras clave con puntaje (sin importar acentos ni mayúsculas).
+const IAKW={trabajo:[['que me falta por hacer',6],['tiempo me falta',6],['cuanto me falta para terminar',7],['falta',2],['pendiente',3],['trabajo',2],['tarea',2],['hora',1],['atras',2],['terminar',2],['termino',2],['carga',2],['produccion',4],['avance',3],['cuanto me falta',4],['me falta trabajo',4]],
+ vidrio:[['me quedan laminas',5],['cuanto vidrio',5],['vidrio',3],['lamina',3],['stock',3],['inventario',3],['material',2],['bodega',1],['templado',2],['espejo',1],['claro',1],['bronce',1],['necesito',1],['cuanto hay',2],['tengo',1]],
+ corte:[['retazo',5],['aprovech',5],['desperdic',5],['sobra',2],['cortar',1],['corte',1]],
+ renta:[[' renta ',4],[' rentas ',4],['alcanza para',3],['pagar',2],['dinero',2],['efectivo',2],['fin de mes',3],['plata',2],['pisto',2]],
+ herr:[['herramienta',4],['maquina',3],['comprar',1],['compro',1],['invertir',2],['equipo de trabajo',1]],
+ mes:[['como voy',4],['este mes',2],['ganancia',2],['gane',2],['resultado',2],['numeros',2]],
+ con:[['contrato',4],['licitaci',4],['proyecto',3],['obra',2],['edificio',2],['firmar',2]],
+ prest:[['vale la pena el banco',6],['pedir prestado',6],['prestamo',4],['banco',3],['deuda',3],['credito',3],['cooperativa',3],['cuota',3],['endeudar',3]],
+ equipo:[['a quien contrat',6],['contratar',3],['despid',4],['a quien',2],['contrat',2],['emplead',4],['trabajador',4],['gerente',5],['equipo',2],['quien',2],['personal',3],['vendedor',4],['cortador',4],['instalador',4],['chofer',4],['contador',4],['bodeguero',4],['marketing',4]],
+ margen:[['gano poco',5],['pierdo',4],['perdiendo',5],['perder',3],['perdida',4],['margen',4],['por que',2],['no gano',4],['gasto mucho',5],['en que gasto',5],['se me va el dinero',6],['rentable',4]],
+ hoy:[['que hago primero',6],['por donde empiezo',6],['hoy',3],['que hago',4],['hacer',1],['plan',2],['organiza',3],['dia',1]],
+ estado:[['como esta',3],['resumen',4],['estado',3],['como va',2],['situacion',3],['todo',1]]};
+const normT=t=>t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[¿?¡!.,;:]/g,' ').replace(/\s+/g,' ').trim();
+function iaRoute(t){const n=' '+normT(t)+' ';let best=null,bs=0;for(const[k,kws]of Object.entries(IAKW)){let sc=0;for(const[w,p]of kws)if(n.includes(w))sc+=p;if(sc>bs){bs=sc;best=k}}return bs>=2?best:null}
 function iaSay(k,text,q){chat.push({me:1,t:q||(IAQ.find(x=>x[0]===k)||[,'Organiza mi día'])[1]});chat.push({ai:1,t:'…'});tab='ia';render();setTimeout(()=>{chat[chat.length-1].t=text||iaAnswer(k);render();const el=$('chatend');el&&el.scrollIntoView({block:'end'})},550)}
-function iaAsk(){const v=($('iaq').value||'').trim();if(!v)return;const k=iaRoute(v);iaSay(k||'x',k?null:'Todavía no sé responder eso. Puedo ayudarte con: '+IAQ.map(x=>x[1]).join(' · '),v)}
+function iaAsk(){const v=($('iaq').value||'').trim();if(!v)return;const k=iaRoute(v)||'estado';iaSay(k,null,v)}
 
 // ---------- fin del día / mes ----------
 function endDay(){const wasEnd=dom()===DPM;

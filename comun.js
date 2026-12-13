@@ -30,7 +30,7 @@ function showModal(m){Modals.push(m);drawModal();syncHist()}
 function closeModal(){if(!Modals.length)return;Modals.pop();drawModal();syncHist()}
 function drawModal(){let el=$('modal');if(!el){el=document.createElement('div');el.id='modal';document.body.appendChild(el)}const m=Modals[Modals.length-1];if(!m){el.innerHTML='';return}
  const html=typeof m.html==='function'?m.html():m.html||'';
- el.innerHTML=`<div class="ov"><div class="md" role="dialog" aria-modal="true">${m.title?`<h2>${m.title}</h2>`:''}<div class="mb">${html}</div>${m.buttons&&m.buttons.length?`<div class="btns">${m.buttons.map((b,i)=>`<button class="${b[2]||(i?'sec':'')}" data-mb="${i}">${b[0]}</button>`).join('')}</div>`:''}</div></div>`;
+ el.innerHTML=`<div class="ov${m.cls?' ov-'+m.cls:''}"><div class="md${m.cls?' '+m.cls:''}" role="dialog" aria-modal="true">${m.title?`<h2>${m.title}</h2>`:''}<div class="mb">${html}</div>${m.buttons&&m.buttons.length?`<div class="btns">${m.buttons.map((b,i)=>`<button class="${b[2]||(i?'sec':'')}" data-mb="${i}">${b[0]}</button>`).join('')}</div>`:''}</div></div>`;
  el.querySelectorAll('[data-mb]').forEach(b=>b.onclick=()=>{const f=m.buttons[+b.dataset.mb][1];closeModal();if(f)f()});
  if(m.onDraw)m.onDraw(el)}
 try{if(history.state&&history.state.md)history.replaceState(null,'')}catch(e){}

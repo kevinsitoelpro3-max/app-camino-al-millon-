@@ -69,7 +69,11 @@ const LENDERS={
  banco:{n:'Banco del País · Crédito PYME',ic:'🏦',tasa:.18,plazos:[6,12,24],req:()=>S.rep>=55&&mon()>=2,reqTxt:'Reputación 55 y 1 mes de historial',max:()=>Math.max(15000,Math.round(avgIn()*1.5/1000)*1000),ratio:.4},
  coop:{n:'Cooperativa El Progreso',ic:'🤝',tasa:.26,plazos:[6,12],req:()=>S.rep>=40,reqTxt:'Reputación 40',max:()=>Math.max(10000,Math.round(avgIn()*.8/1000)*1000),ratio:.5},
  presta:{n:'Don Chepe · Préstamos al instante',ic:'💸',tasa:1.2,plazos:[3],req:()=>true,reqTxt:'Sin requisitos',max:()=>8000,ratio:9}};
-const mRate=k=>LENDERS[k].tasa/12;
+const cred=()=>S.cred==null?650:S.cred;
+const credTxt=c=>c>=750?['Excelente','#2fbf7f']:c>=670?['Bueno','#7cd992']:c>=580?['Regular','#f2c14e']:c>=480?['Malo','#ff8a6b']:['Muy malo','#e74c3c'];
+const CREDMIN={banco:620,coop:520,indus:650,presta:0};
+// Con mal historial, banco y cooperativa cobran más interés.
+const mRate=k=>LENDERS[k].tasa/12*(k==='presta'?1:1+Math.max(0,680-cred())/400);
 const cuotaOf=(P,r,n)=>Math.round(P*r/(1-Math.pow(1+r,-n)));
 const avgIn=()=>{const h=(S.hist||[]).slice(-3);return h.length?h.reduce((a,b)=>a+b,0)/h.length:0};
 const debt=()=>(S.loans||[]).reduce((a,l)=>a+l.bal,0);
@@ -78,7 +82,7 @@ const mon=()=>Math.floor((S.day-1)/DPM)+1,dom=()=>(S.day-1)%DPM+1,pf=()=>Math.po
 const hrsMax=()=>9;
 const rent=m=>Math.round(LOC[(S.lvl||1)-1].renta*Math.pow(1.03,(m||mon())-1)/10)*10;
 const tF=()=>S.factory?.3:1;
-const monthCosts=()=>{const c=[['Renta del local',rent()],['Luz, agua e internet',700]];for(const e of S.emp||[])c.push([`Sueldo: ${e.n} (${ROLES[e.r].n})`,e.sal]);for(const k in TOOLS)if(S.tools[k]&&TOOLS[k].mes)c.push([k==='ia'?'Suscripción Asistente IA':k==='camion'?'Diésel del camión':'Gasolina del pickup',TOOLS[k].mes]);for(const l of S.loans||[])if(l.start<mon())c.push([`Cuota: ${LENDERS[l.k].n.split(' ·')[0]}`,l.cuota]);return c};
+const monthCosts=()=>{const c=[['Renta del local',rent()],['Luz, agua e internet',700]];for(const e of S.emp||[])c.push([`Sueldo: ${e.n} (${ROLES[e.r].n})`,e.sal]);for(const k in TOOLS)if(S.tools[k]&&TOOLS[k].mes)c.push([k==='ia'?'Suscripción Asistente IA':k==='camion'?'Diésel del camión':'Gasolina del pickup',TOOLS[k].mes]);for(const l of S.loans||[])if(l.start<mon())c.push([`Cuota: ${LENDERS[l.k].n.split(' ·')[0]}`,l.cuota]);if((S.arrears||0)>0)c.push(['⚠️ Deuda atrasada (con mora)',S.arrears]);return c};
 const matF=()=>(S.emp||[]).some(e=>e.r==='cont')?.92:1;
 const costsTot=()=>monthCosts().reduce((a,c)=>a+c[1],0);
 const cutT=()=>S.tools.cnc2?.02:S.tools.cnc?.05:S.tools.mesa?.17:.25;
@@ -389,22 +393,34 @@ function endDay(){const wasEnd=dom()===DPM;
  contractsDaily();resolveBids();genOffers();genRequests();BATCH=true;S.report.push(...vacDaily(),...claimsDaily(),...salesRun());BATCH=false;tab=tab==='ia'?'ia':'ped';save();render();toTabs();if(has('ia')&&S.brief!==false&&!Modals.length)morningBrief();
  const att=(S.report.find(x=>/Atendió a/.test(x))||'').match(/Atendió a (\d+)/);toast(att?`☀️ ${DIAS[(S.day-1)%7]}: tu gerente comercial atendió a ${att[1]} cliente${att[1]==='1'?'':'s'}`:`☀️ ${DIAS[(S.day-1)%7]}: ${S.req.length} cliente${S.req.length===1?'':'s'} nuevo${S.req.length===1?'':'s'}`)}
 function monthEnd(){const m=mon(),costs=monthCosts(),tot=costs.reduce((a,c)=>a+c[1],0);
- if(S.cash<tot){gameOver(m,tot);return false}
- money(-tot);let fac=0;if(S.factory){fac=Math.round(rnd(170000,260000)*pf())-Math.round(110000*pf());money(fac);log(`🏭 Tu fábrica de vidrio vendió láminas a otras vidrierías: ${fac>=0?'+':''}${fmt(fac)} netos.`)}const net=S.ms.in-S.ms.out;S.hist=S.hist||[];S.hist.push(S.ms.in);amortize(m);
+ const had=S.arrears||0,paid=Math.max(0,Math.min(S.cash,tot)),short=Math.round(tot-paid);money(-paid);let credMsg='',emb='';
+ if(short>0){S.arrears=Math.round(short*1.05);const d=had>0?80:60;S.cred=clamp(cred()-d,300,850);S.lateM=(S.lateM||0)+1;S.rep=clamp(S.rep-2,0,100);credMsg=`<div class="hint">⚠️ No te alcanzó: faltaron <b>${fmt(short)}</b>. Quedan como <b>deuda atrasada</b> (${fmt(S.arrears)} con 5% de mora). Tu historial crediticio bajó ${d} puntos: ahora es <b>${cred()}</b> (${credTxt(cred())[0]}).</div>`;log(`⚠️ Fin de mes: faltaron ${fmt(short)}. Deuda atrasada ${fmt(S.arrears)}. Historial crediticio −${d} (${cred()}).`);const em=embargo(tot-had);emb=em.html;if(em.lost){gameOver(m,tot,true);return false}}
+ else{const up=had>0?25:10;S.arrears=0;S.lateM=0;S.cred=clamp(cred()+up,300,850);credMsg=`<p class="mut">✅ Pagaste todo a tiempo: historial crediticio +${up} (${cred()}, ${credTxt(cred())[0]}).</p>`}let fac=0;if(S.factory){fac=Math.round(rnd(170000,260000)*pf())-Math.round(110000*pf());money(fac);log(`🏭 Tu fábrica de vidrio vendió láminas a otras vidrierías: ${fac>=0?'+':''}${fmt(fac)} netos.`)}const net=S.ms.in-S.ms.out;S.hist=S.hist||[];S.hist.push(S.ms.in);amortize(m);
  showModal({title:`📅 Fin del mes ${m}`,html:`${costs.map(c=>`<div class="kv"><span>${c[0]}</span><b class="neg">−${fmt(c[1])}</b></div>`).join('')}${S.factory?`<div class="kv"><span>🏭 Fábrica de vidrio (ventas a otras vidrierías)</span><b class="${fac>=0?'pos':'neg'}">${fmt(fac)}</b></div>`:''}
   <div class="kv"><span>Entró en el mes</span><b class="pos">${fmt(S.ms.in)}</b></div><div class="kv"><span>Salió en el mes</span><b class="neg">${fmt(S.ms.out)}</b></div><div class="kv"><span><b>Resultado</b></span><b class="${net>=0?'pos':'neg'}">${fmt(net)}</b></div>
-  ${(S.emp||[]).some(e=>e.r==='cont')?`<h4>🧮 Estado de resultados (tu contador)</h4><div class="kv"><span>Margen del mes</span><b>${S.ms.in?Math.round(net/S.ms.in*100):0}%</b></div><div class="kv"><span>Sueldos</span><b>${fmt((S.emp||[]).reduce((a,e)=>a+e.sal,0))}</b></div><div class="kv"><span>Deuda pendiente</span><b>${fmt(debt())}</b></div><div class="kv"><span>IVA recuperado en compras (≈8%)</span><b class="pos">sí</b></div>`:''}<p class="mut" style="margin-top:10px">Sobreviviste ${m} mes${m>1?'es':''}. Renta del próximo mes: <b>${fmt(rent(m+1))}</b>.</p>`,buttons:[['Seguir',null]]});
- S.ms={in:0,out:0};SFX.win();confetti();return true}
+  ${(S.emp||[]).some(e=>e.r==='cont')?`<h4>🧮 Estado de resultados (tu contador)</h4><div class="kv"><span>Margen del mes</span><b>${S.ms.in?Math.round(net/S.ms.in*100):0}%</b></div><div class="kv"><span>Sueldos</span><b>${fmt((S.emp||[]).reduce((a,e)=>a+e.sal,0))}</b></div><div class="kv"><span>Deuda pendiente</span><b>${fmt(debt())}</b></div><div class="kv"><span>IVA recuperado en compras (≈8%)</span><b class="pos">sí</b></div>`:''}<p class="mut" style="margin-top:10px">${credMsg}${emb}Llevas ${m} mes${m>1?'es':''}. Renta del próximo mes: <b>${fmt(rent(m+1))}</b>.</p>`,buttons:[['Seguir',null]]});
+ S.ms={in:0,out:0};if(short>0)SFX.soft();else{SFX.win();confetti()}return true}
+// Si la deuda atrasada pasa de 3 meses de gastos, embargan: primero herramientas y máquinas (50% de su precio),
+// luego el vidrio en bodega (60%) y, si tienes un local grande, te desalojan a uno más chico.
+// Solo pierdes (quiebra) cuando ya no queda nada que embargar y sigues debiendo. El primer mes nunca.
+function embargo(base){const lim=Math.max(15000,base*3);if((S.arrears||0)<=lim)return{html:'',lost:false};const taken=[];
+ for(const k of Object.keys(TOOLS).filter(has).sort((a,b)=>TOOLS[b].c-TOOLS[a].c)){if(S.arrears<=0)break;const v=Math.round(TOOLS[k].c*.5);if(v<=0)continue;delete S.tools[k];S.arrears=Math.max(0,S.arrears-v);taken.push(TOOLS[k].n)}
+ for(const g of Object.keys(GL)){if(S.arrears<=0)break;if(S.stock[g]>0){const n=S.stock[g],v=Math.round(GL[g].c*pf()*.6*n);S.stock[g]=0;S.arrears=Math.max(0,S.arrears-v);taken.push(`${n} lámina${n>1?'s':''} de ${GL[g].n}`)}}
+ if(S.arrears>lim&&(S.lvl||1)>1){const L=LOC[S.lvl-1];S.lvl--;S.arrears=Math.max(0,S.arrears-Math.round(L.cost*.3));taken.push(`tu ${L.n.toLowerCase()} (te desalojaron a ${LOC[S.lvl-1].n.toLowerCase()})`)}
+ if(taken.length){S.cred=clamp(cred()-40,300,850);log(`🏛️ Embargo: se llevaron ${taken.join(', ')}.`)}
+ const lost=mon()>1&&S.arrears>lim&&!Object.keys(TOOLS).some(has)&&!Object.values(S.stock).some(n=>n>0)&&(S.lvl||1)<=1;
+ return{lost,html:taken.length?`<div class="hint">🏛️ <b>Embargo:</b> se llevaron ${taken.join(', ')}. Historial −40.${S.arrears>0?` Todavía debes ${fmt(S.arrears)}.`:''}${S.arrears>lim?' <b>Si el próximo mes sigues así y ya no queda nada que embargar, quiebras.</b>':''}</div>`:''}}
+function payArrears(v){v=Math.min(Math.round(v||S.arrears||0),S.arrears||0,Math.floor(S.cash));if(v<=0)return toast('No tienes efectivo para abonar.');money(-v);S.arrears-=v;if(S.arrears<=0){S.arrears=0;S.cred=clamp(cred()+20,300,850);log(`✅ Saldaste tu deuda atrasada. Historial +20 (${cred()}).`);toast('✅ ¡Te pusiste al día! Historial +20')}else{log(`💵 Abonaste ${fmt(v)} a tu deuda atrasada.`);toast(`Abonaste ${fmt(v)}`)}SFX.coin();save();render()}
 function amortize(m){for(const l of [...(S.loans||[])]){if(l.start>=m)continue;const r=mRate(l.k),int=Math.round(l.bal*r);l.bal=Math.max(0,Math.round(l.bal-(l.cuota-int)));l.left--;l.intPaid=(l.intPaid||0)+int;
   if(l.left<=0||l.bal<=1){S.loans=S.loans.filter(x=>x!==l);log(`✅ Terminaste de pagar tu préstamo con ${LENDERS[l.k].n}. Pagaste ${fmt(l.intPaid)} de intereses.`);if(l.k!=='presta')S.rep=clamp(S.rep+2,0,100)}}}
 function takeLoan(k,P,n,sig){const L=LENDERS[k],r=mRate(k),c=cuotaOf(P,r,n);S.loans=S.loans||[];S.loans.push({id:S.seq++,k,P,bal:P,n,left:n,cuota:c,start:mon(),sig,intPaid:0});S.cash+=P;
  log(`${L.ic} Préstamo de ${fmt(P)} con ${L.n}: ${n} cuotas de ${fmt(c)} (desde el fin del mes ${mon()+1}).`);SFX.coin();toast(`${L.ic} Te depositaron ${fmt(P)}`);save();render()}
 function payOff(id){const l=(S.loans||[]).find(x=>x.id===id);if(!l)return;if(S.cash<l.bal)return toast(`Necesitas ${fmt(l.bal)} para pagarlo todo.`);
  confirmBox('¿Pagar todo el préstamo?',`Pagas ${fmt(l.bal)} y ya no tendrás cuotas con ${LENDERS[l.k].n}.`,()=>{money(-l.bal);S.loans=S.loans.filter(x=>x!==l);log(`✅ Pagaste por adelantado tu préstamo con ${LENDERS[l.k].n}.`);if(l.k!=='presta')S.rep=clamp(S.rep+2,0,100);SFX.win();save();render()})}
-function loanCheck(k,P,n){const L=LENDERS[k];if(!L.req())return `No cumples: ${L.reqTxt}.`;const used=(S.loans||[]).filter(l=>l.k===k).reduce((a,l)=>a+l.bal,0);if(P+used>L.max())return `El máximo con ${L.n.split(' ·')[0]} es ${fmt(L.max()-used)}.`;
+function loanCheck(k,P,n){const L=LENDERS[k];if(!L.req())return `No cumples: ${L.reqTxt}.`;if(cred()<(CREDMIN[k]||0))return `Tu historial crediticio (${cred()}) es muy bajo: ${L.n.split(' ·')[0]} pide al menos ${CREDMIN[k]}. Paga tus deudas a tiempo para subirlo.`;if((S.arrears||0)>0&&k!=='presta')return 'Tienes deuda atrasada: primero ponte al día (pestaña Préstamos).';const used=(S.loans||[]).filter(l=>l.k===k).reduce((a,l)=>a+l.bal,0);if(P+used>L.max())return `El máximo con ${L.n.split(' ·')[0]} es ${fmt(L.max()-used)}.`;
  const c=cuotaOf(P,mRate(k),n)+(S.loans||[]).reduce((a,l)=>a+l.cuota,0),inc=avgIn()||8000;if(k!=='presta'&&c>inc*L.ratio)return `No lo aprobaron: tus cuotas serían ${fmt(c)} al mes y eso pasa del ${Math.round(L.ratio*100)}% de lo que te entra (≈${fmt(inc)} al mes${avgIn()?'':', estimado para un taller nuevo'}).`;return null}
-function gameOver(m,tot){addRecord('vidrieria',{mes:m-1,gan:S.tot.gan,n:S.name,lvl:S.lvl||1,fab:!!S.factory},'gan');Store.del(SAVE);
- showModal({title:'🔒 Cerraste la vidriería',locked:true,html:`<p>Al final del mes ${m} tenías ${fmt(S.cash)} y debías pagar ${fmt(tot)} de renta, sueldos, servicios y cuotas.</p>
+function gameOver(m,tot,quiebra){addRecord('vidrieria',{mes:m-1,gan:S.tot.gan,n:S.name,lvl:S.lvl||1,fab:!!S.factory},'gan');Store.del(SAVE);
+ showModal({title:quiebra?'🏛️ Quiebra: te embargaron todo':'🔒 Cerraste la vidriería',locked:true,html:`<p>${quiebra?`Te embargaron herramientas, vidrio y local, y aun así quedó una deuda de ${fmt(S.arrears||0)}. Tu historial crediticio terminó en ${cred()}.`:`Al final del mes ${m} tenías ${fmt(S.cash)} y debías pagar ${fmt(tot)}.`}</p>
   <div class="kv"><span>Meses completos</span><b>${m-1}</b></div><div class="kv"><span>Total cobrado</span><b>${fmt(S.tot.gan)}</b></div><div class="kv"><span>Trabajos entregados</span><b>${S.tot.done}</b></div><div class="kv"><span>Contratos cumplidos</span><b>${S.cons.filter(c=>c.st==='cerrado'||c.st==='garantia').length}</b></div><div class="kv"><span>Calidad promedio</span><b>${S.tot.qn?Math.round(S.tot.q/S.tot.qn):'—'}</b></div>
   <h4 style="margin-top:14px">🏆 Tus mejores vidrierías</h4>${getRecords('vidrieria').map((r,i)=>`<div class="kv"><span>${i+1}. ${esc(r.n||'')} · ${r.mes} meses</span><b>${fmt(r.gan)}</b></div>`).join('')}`,
   buttons:[['Jugar otra vez',()=>{S=null;render()}],['Menú de juegos',()=>location.href='index.html']]});SFX.bad();S=null}

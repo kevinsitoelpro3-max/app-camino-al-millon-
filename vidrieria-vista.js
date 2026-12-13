@@ -135,7 +135,7 @@ function mgSign(cb){if(window.MG_AUTO!=null)return cb('M10 30 L40 10 L60 32 L90 
 // ---------- pantallas ----------
 function render(){const app=$('app');if(!S){app.innerHTML=startHTML();$('ft')&&$('ft').remove();return}
  const nreq=S.req.length,nof=S.cofs.length,hp=S.hrs/hrsMax()*100;
- let h=`<div class="hd"><button class="gear" onclick="settings()" aria-label="Ajustes">⚙️</button><div class="row"><small>Mes ${mon()} · ${DIAS[(S.day-1)%6]} ${dom()}/${DPM}</small><small>⭐ ${Math.round(S.rep)} reputación</small></div>
+ let h=`<div class="hd"><button class="gear" onclick="settings()" aria-label="Ajustes">⚙️</button><div class="row"><small>Mes ${mon()} · ${DIAS[(S.day-1)%7]} ${dom()}/${DPM}</small><small>⭐ ${Math.round(S.rep)} reputación</small></div>
   ${shopSVG()}
   <div class="row" style="margin-top:8px;padding-right:0"><div class="big">${fmt(S.cash)}</div><small>Fin de mes: ${fmt(costsTot())} · ${DPM-dom()} días</small></div>
   <div class="stats"><div>⏱️ Horas hoy<b>${h1(S.hrs)}</b><div class="bar"><i style="width:${hp}%"></i></div></div><div>⭐ Reputación<b>${Math.round(S.rep)}</b><div class="bar"><i style="width:${S.rep}%"></i></div></div><div>🛠️ Trabajos<b>${S.ord.filter(o=>!o.cid).length}</b><small>${S.cons.filter(c=>c.st==='activo').length} contrato${S.cons.filter(c=>c.st==='activo').length===1?'':'s'}</small></div></div></div>
@@ -215,7 +215,7 @@ function vBod(){const costs=monthCosts();let h=`<div class="card"><h3>🟦 Lámi
  h+=`<p class="mut">El templado se manda a hacer a la fábrica después de medir (3 días).</p></div>`;
  h+=`<div class="card"><h3>🧰 Herramientas</h3><p class="mut">Ya tienes: cortavidrio de rodaja, cinta métrica, piedra de pulir y pistola de silicón.</p>${Object.entries(TOOLS).map(([k,t])=>`<div class="tool"><span class="ti">${t.ic}</span><div><b>${t.n}</b><div class="mut">${t.d}</div></div>${has(k)?'<span class="chip ok">Tienes</span>':`<button onclick="buyTool('${k}')">${t.c?fmt(t.c):`${fmt(t.mes)}/mes`}</button>`}</div>`).join('')}</div>`;
  h+=`<div class="card"><h3>👥 Personal</h3>${Object.entries(STAFF).map(([k,t])=>`<div class="tool"><span class="ti">${t.ic}</span><div><b>${t.n}</b><div class="mut">${t.d} Sueldo ${fmt(t.mes)}/mes.</div></div><button class="${S.staff[k]?'sec':''}" onclick="hire('${k}')">${S.staff[k]?'Despedir':'Contratar'}</button></div>`).join('')}</div>`;
- h+=`<div class="card"><h3>📅 Este mes</h3><div class="kv"><span>Día</span><b>${dom()} de ${DPM}</b></div>${costs.map(c=>`<div class="kv"><span>${c[0]}</span><b>${fmt(c[1])}</b></div>`).join('')}<div class="kv"><span><b>A pagar el día ${DPM}</b></span><b>${fmt(costsTot())}</b></div><div class="kv"><span>Entró / salió en el mes</span><b>${fmt(S.ms.in)} / ${fmt(S.ms.out)}</b></div><p class="mut">Si el último día no te alcanza para pagar, la vidriería cierra. Cada mes la renta sube 15%.</p></div>`;
+ h+=`<div class="card"><h3>📅 Este mes</h3><div class="kv"><span>Día</span><b>${dom()} de ${DPM}</b></div>${costs.map(c=>`<div class="kv"><span>${c[0]}</span><b>${fmt(c[1])}</b></div>`).join('')}<div class="kv"><span><b>A pagar el día ${DPM}</b></span><b>${fmt(costsTot())}</b></div><div class="kv"><span>Entró / salió en el mes</span><b>${fmt(S.ms.in)} / ${fmt(S.ms.out)}</b></div><p class="mut">Si el último día no te alcanza para pagar, la vidriería cierra. Cada mes la renta sube ${Math.round((RENTG-1)*100)}%.</p></div>`;
  return h}
 function vIA(){if(!has('ia'))return `<div class="card iacard"><h3>🤖 Asistente IA</h3><p>Un asistente que trabaja contigo como lo haría una IA de verdad, con los números reales de tu taller:</p>
   <ul class="mut"><li><b>Acomoda tus cortes</b> en la lámina para desperdiciar menos.</li><li><b>Te aconseja al cotizar</b>: cuánto ganas por hora y si te alcanza el tiempo.</li><li><b>Revisa contratos</b>: riesgos, ganancia y qué negociar.</li><li><b>Organiza tu día</b>: pone a tu equipo a trabajar en lo más urgente.</li><li><b>Responde tus preguntas</b>: renta, herramientas, retazos, cómo vas.</li></ul>
@@ -237,7 +237,7 @@ function help(){showModal({title:'🪟 Cómo se juega',html:`<p><b>1. Cotiza.</b
  <p><b>3. Calidad.</b> Con calidad alta te dan propina y sube tu reputación; con calidad baja se quejan y te descuentan.</p>
  <p><b>4. Contratos.</b> Hoteles, colegios, oficinas y municipalidades ofrecen contratos grandes con anticipo, fases y multas. Puedes negociar y firmas con el dedo.</p>
  <p><b>5. Herramientas.</b> Cada una abre trabajos nuevos o te hace más rápido. El 🤖 Asistente IA te ayuda a cortar, cotizar y planear.</p>
- <p><b>6. Renta.</b> Cada mes tiene ${DPM} días de trabajo. El último pagas renta, sueldos y servicios. Si no te alcanza, cierras.</p>`,buttons:[['¡Entendido!',null]]})}
+ <p><b>6. Renta.</b> Cada mes tiene ${DPM} días. El último pagas renta, sueldos y servicios. Si no te alcanza, cierras.</p>`,buttons:[['¡Entendido!',null]]})}
 function settings(){openSettings(S?[['❓ Cómo se juega',help],['🆕 Empezar de nuevo',()=>confirmBox('¿Empezar de nuevo?','Se pierde esta vidriería.',()=>{Store.del(SAVE);S=null;render()})]]:[['❓ Cómo se juega',help]])}
 function closeDay(){const pend=S.req.length;if(pend)confirmBox('¿Cerrar el día?',`Tienes ${pend} cliente${pend>1?'s':''} sin atender: se irán.`,endDay);else endDay()}
 

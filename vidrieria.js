@@ -2,8 +2,8 @@
 // Pedidos con pasos reales (medir, cortar, pulir, perforar, armar, instalar), herramientas que desbloquean
 // trabajos, contratos y licitaciones con documento y firma, y un asistente de IA que analiza tu taller.
 'use strict';
-const SAVE='of_vid_save2',DPM=12,SW=180,SH=240,U=10;
-const DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const SAVE='of_vid_save2',DPM=30,SW=180,SH=240,U=10;
+const DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 const GL={claro4:{n:'Claro 4 mm',c:420,col:'#8fd3f4'},claro6:{n:'Claro 6 mm',c:640,col:'#58b4de'},bronce:{n:'Bronce 4 mm',c:540,col:'#d4a373'},espejo:{n:'Espejo 4 mm',c:590,col:'#c9d6df'}};
 const TEMPL_M2=420,LABOR=75,VISITA=100,FLETE=120;
 const CLIENTES=['Doña Marta','Don Julio','Licda. Paola','Seño Rosa','Ing. Méndez','Don Beto','Familia López','Arq. Castillo','Doña Chepita','Don Neto','Dra. Ajú','Familia Xicará','Don Chus','Licda. Morales','Profe Toño'];
@@ -18,11 +18,11 @@ const TOOLS={
  ventosas:{n:'Ventosas dobles',ic:'🫳',c:650,d:'Para cargar e instalar piezas grandes: puertas templadas y fachadas.'},
  mesa:{n:'Mesa de corte con escuadra',ic:'📐',c:2800,d:'El corte sigue la escuadra: líneas perfectas y 30% más rápido.'},
  aluminio:{n:'Kit de aluminio',ic:'🪚',c:3200,d:'Sierra ingletadora y troqueladora: desbloquea ventanas, vitrinas y contratos de colegios.'},
- pickup:{n:'Pickup usado',ic:'🛻',c:14000,mes:250,d:`Sin flete en instalaciones (Q${FLETE} c/u) y +1 cliente al día. Gasolina Q250 al mes.`},
+ pickup:{n:'Pickup usado',ic:'🛻',c:14000,mes:600,d:`Sin flete en instalaciones (Q${FLETE} c/u) y +1 cliente al día. Gasolina Q600 al mes.`},
  andamio:{n:'Andamio',ic:'🏗️',c:4500,d:'Instalar en segundo piso: contratos de edificios.'},
  canteadora:{n:'Biseladora',ic:'💎',c:15000,d:'Espejos biselados (pagan el doble) y pulido automático perfecto.'},
  ia:{n:'Asistente IA',ic:'🤖',c:0,mes:300,d:'Acomoda tus cortes, te aconseja al cotizar, revisa contratos, organiza el día y responde tus preguntas. Q300 al mes.'}};
-const STAFF={ayudante:{n:'Ayudante',ic:'👷',mes:2200,h:5,d:'+5 horas de trabajo al día.'},maestro:{n:'Maestro vidriero',ic:'👨‍🔧',mes:3800,h:6,d:'+6 horas al día y lo que mandes a hacer "rápido" sale con calidad 80.'}};
+const STAFF={ayudante:{n:'Ayudante',ic:'👷',mes:3900,h:5,d:'+5 horas de trabajo al día.'},maestro:{n:'Maestro vidriero',ic:'👨‍🔧',mes:6000,h:6,d:'+6 horas al día y lo que mandes a hacer "rápido" sale con calidad 80.'}};
 const STEP={medir:['📏','Medir',''],cortar:['✂️','Cortar',''],pulir:['✨','Pulir cantos',''],taladrar:['🔩','Perforar','taladro'],armar:['🔧','Armar aluminio','aluminio'],instalar:['🛠️','Instalar',''],fabrica:['🏭','Fábrica',''],biselar:['💎','Biselar','canteadora']};
 
 const TY={
@@ -47,8 +47,9 @@ let S=null,tab='ped',cut=null,cutSrc=null,sel=null,chat=[];
 const mon=()=>Math.floor((S.day-1)/DPM)+1,dom=()=>(S.day-1)%DPM+1,pf=()=>Math.pow(1.03,mon()-1);
 const staffH=()=>Object.keys(STAFF).reduce((a,k)=>a+(S.staff[k]?STAFF[k].h:0),0);
 const hrsMax=()=>9+staffH();
-const rent=m=>Math.round(2500*Math.pow(1.18,(m||mon())-1)/10)*10;
-const monthCosts=()=>{const c=[['Renta del local',rent()],['Luz, agua e internet',350]];for(const k in STAFF)if(S.staff[k])c.push([`Sueldo: ${STAFF[k].n}`,STAFF[k].mes]);for(const k in TOOLS)if(S.tools[k]&&TOOLS[k].mes)c.push([k==='ia'?'Suscripción Asistente IA':'Gasolina del pickup',TOOLS[k].mes]);return c};
+const RENT0=6000,RENTG=1.3;
+const rent=m=>Math.round(RENT0*Math.pow(RENTG,(m||mon())-1)/10)*10;
+const monthCosts=()=>{const c=[['Renta del local',rent()],['Luz, agua e internet',700]];for(const k in STAFF)if(S.staff[k])c.push([`Sueldo: ${STAFF[k].n}`,STAFF[k].mes]);for(const k in TOOLS)if(S.tools[k]&&TOOLS[k].mes)c.push([k==='ia'?'Suscripción Asistente IA':'Gasolina del pickup',TOOLS[k].mes]);return c};
 const costsTot=()=>monthCosts().reduce((a,c)=>a+c[1],0);
 const cutT=()=>S.tools.mesa?.17:.25;
 const h1=n=>(Math.round(n*100)/100).toString().replace('.',',')+' h';
@@ -216,7 +217,7 @@ function iaContract(f){const prof=f.monto-f.N*(TY[f.t].ex*pf()+ (makeOrder(f.t,{
  return `<div class="ia"><b>🤖 Análisis de la IA</b><div class="kv"><span>Ganancia estimada</span><b class="${prof>0?'pos':'neg'}">${fmt(prof)}</b></div><div class="kv"><span>Por hora de trabajo</span><b>${fmt(ph)}/h</b></div><div class="kv"><span>¿Te alcanza el tiempo?</span><b>${fits?'✅ Sí':'⚠️ Justo o no'}</b></div>${tips.map(t=>`<p style="margin:6px 0 0">${t}</p>`).join('')||'<p style="margin:6px 0 0">✅ Se ve buen contrato. Puedes firmarlo así.</p>'}</div>`}
 function openOffer(id){const f=S.cofs.find(x=>x.id===id);if(!f)return;
  showModal({title:`${f.ic} ${esc(f.emp)}`,html:()=>`${contractDoc(f)}${has('ia')?iaContract(f):''}
-  ${f.bid?`<p class="mut">Licitación pública: presentas tu oferta en sobre cerrado y pagas una fianza de sostenimiento de 2% (se devuelve si no ganas). El ${DIAS[(f.exp-1)%6]} se abren las ofertas.</p>`:`<h4>Negociar <span class="mut" style="text-transform:none;letter-spacing:0">Paciencia: ${'●'.repeat(f.pat)}${'○'.repeat(3-f.pat)}</span></h4><div class="btns"><button class="sec" data-ng="precio">💬 +8% precio</button><button class="sec" data-ng="plazo">💬 +3 días</button><button class="sec" data-ng="ant" ${f.ant>=.5?'disabled':''}>💬 50% anticipo</button></div>`}
+  ${f.bid?`<p class="mut">Licitación pública: presentas tu oferta en sobre cerrado y pagas una fianza de sostenimiento de 2% (se devuelve si no ganas). El ${DIAS[(f.exp-1)%7]} se abren las ofertas.</p>`:`<h4>Negociar <span class="mut" style="text-transform:none;letter-spacing:0">Paciencia: ${'●'.repeat(f.pat)}${'○'.repeat(3-f.pat)}</span></h4><div class="btns"><button class="sec" data-ng="precio">💬 +8% precio</button><button class="sec" data-ng="plazo">💬 +3 días</button><button class="sec" data-ng="ant" ${f.ant>=.5?'disabled':''}>💬 50% anticipo</button></div>`}
   ${reqOk(f)?'':`<div class="hint">Para firmar necesitas: ${[...missing(f.need).map(k=>TOOLS[k].n),S.rep<CT[f.k].rep?`reputación ${CT[f.k].rep}`:''].filter(Boolean).join(', ')}.</div>`}`,
   buttons:[[f.bid?'📨 Presentar oferta':'✍️ Firmar contrato',()=>f.bid?bidOffer(f):signOffer(f),'gold'],['Cerrar',null]],
   onDraw:el=>{el.querySelectorAll('[data-ng]').forEach(b=>b.onclick=()=>negotiate(f,b.dataset.ng));const g=el.querySelector('.gold');if(g&&!reqOk(f))g.disabled=true}})}
@@ -279,7 +280,7 @@ function endDay(){const wasEnd=dom()===DPM;S.req=[];
  for(const o of [...S.ord]){if(o.fab&&o.fab<=S.day&&!allCut(o)){o.pcs=piecesOf(o.t,o.mW||o.W,o.mH||o.H,o).map(p=>({...p,cut:true,q:88}));const fs=o.steps.find(s=>s.k==='fabrica');if(fs){fs.done=true;fs.q=88}delete o.fab;log(`🚚 Llegó de la fábrica el templado de ${esc(o.cl)}.`)}
   if(!o.cid&&S.day>o.due+3){S.ord=S.ord.filter(x=>x!==o);money(-o.paid);S.rep=clamp(S.rep-10,0,100);log(`😠 ${o.cl} canceló ${o.n} por el atraso: le devolviste ${fmt(o.paid)}. Reputación −10.`);toast(`😠 ${o.cl} canceló su pedido y pidió su dinero`)}}
  contractsDaily();resolveBids();genOffers();genRequests();tab=tab==='ia'?'ia':'ped';save();render();window.scrollTo(0,0);
- toast(`☀️ ${DIAS[(S.day-1)%6]}: ${S.req.length} cliente${S.req.length>1?'s':''} nuevo${S.req.length>1?'s':''}`)}
+ toast(`☀️ ${DIAS[(S.day-1)%7]}: ${S.req.length} cliente${S.req.length>1?'s':''} nuevo${S.req.length>1?'s':''}`)}
 function monthEnd(){const m=mon(),costs=monthCosts(),tot=costs.reduce((a,c)=>a+c[1],0);
  if(S.cash<tot){gameOver(m,tot);return false}
  money(-tot);const net=S.ms.in-S.ms.out;

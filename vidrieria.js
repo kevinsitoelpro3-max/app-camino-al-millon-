@@ -386,7 +386,7 @@ function endDay(){const wasEnd=dom()===DPM;
  S.day++;S.hrs=hrsMax();for(const e of S.emp||[])e.hrs=8;if(S.day-(S.candDay||0)>=7)genCands();
  for(const o of [...S.ord]){if(o.fab&&o.fab<=S.day&&!allCut(o)){o.pcs=piecesOf(o.t,o.mW||o.W,o.mH||o.H,o).map(p=>({...p,cut:true,q:88}));const fs=o.steps.find(s=>s.k==='fabrica');if(fs){fs.done=true;fs.q=88}delete o.fab;log(`🚚 Llegó de la fábrica el templado de ${esc(o.cl)}.`)}
   if(!o.cid&&S.day>o.due+3){S.ord=S.ord.filter(x=>x!==o);money(-o.paid);S.rep=clamp(S.rep-10,0,100);log(`😠 ${o.cl} canceló ${o.n} por el atraso: le devolviste ${fmt(o.paid)}. Reputación −10.`);toast(`😠 ${o.cl} canceló su pedido y pidió su dinero`)}}
- contractsDaily();resolveBids();genOffers();genRequests();BATCH=true;S.report.push(...vacDaily(),...claimsDaily(),...salesRun());BATCH=false;tab=tab==='ia'?'ia':'ped';save();render();window.scrollTo(0,0);if(has('ia')&&S.brief!==false&&!Modals.length)morningBrief();
+ contractsDaily();resolveBids();genOffers();genRequests();BATCH=true;S.report.push(...vacDaily(),...claimsDaily(),...salesRun());BATCH=false;tab=tab==='ia'?'ia':'ped';save();render();toTabs();if(has('ia')&&S.brief!==false&&!Modals.length)morningBrief();
  const att=(S.report.find(x=>/Atendió a/.test(x))||'').match(/Atendió a (\d+)/);toast(att?`☀️ ${DIAS[(S.day-1)%7]}: tu gerente comercial atendió a ${att[1]} cliente${att[1]==='1'?'':'s'}`:`☀️ ${DIAS[(S.day-1)%7]}: ${S.req.length} cliente${S.req.length===1?'':'s'} nuevo${S.req.length===1?'':'s'}`)}
 function monthEnd(){const m=mon(),costs=monthCosts(),tot=costs.reduce((a,c)=>a+c[1],0);
  if(S.cash<tot){gameOver(m,tot);return false}
@@ -412,4 +412,4 @@ function gameOver(m,tot){addRecord('vidrieria',{mes:m-1,gan:S.tot.gan,n:S.name,l
 // ---------- tienda ----------
 function buy(g,n){const c=Math.round(GL[g].c*pf()*matF()*(S.factory?.4:1)*((S.emp||[]).some(e=>e.r==='bod')?.9:1))*n;if(S.cash<c)return toast('No te alcanza el efectivo.');money(-c);S.stock[g]+=n;SFX.coin();toast(`Compraste ${n} lámina${n>1?'s':''} de ${GL[g].n}`);save();render()}
 function buyTool(k){const t=TOOLS[k];if(has(k))return;if((t.lvl||1)>(S.lvl||1))return toast(`Necesitas un local más grande: ${LOC[t.lvl-1].n}.`);if(S.cash<t.c)return toast('No te alcanza el efectivo.');money(-t.c);S.tools[k]=true;log(`${t.ic} Compraste: ${t.n}.`);SFX.win();toast(`${t.ic} ¡${t.n}!`);if(k==='ia'){tab='ia';chat=[{ai:1,t:`¡Hola! Soy tu asistente. Reviso tus números, acomodo tus cortes y te ayudo a decidir. Pregúntame lo que quieras.`}]}save();render()}
-function toTaller(g){tab='tal';cut=null;cutSrc=g;window.scrollTo(0,0);render()}
+function toTaller(g){tab='tal';cut=null;cutSrc=g;render();toTabs()}

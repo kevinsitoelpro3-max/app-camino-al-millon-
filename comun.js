@@ -65,11 +65,14 @@ function addRecord(game,rec,key){const r=getRecords(game);r.push(Object.assign({
 window.__busy=()=>Modals.length>0;
 (function(){if(!('serviceWorker' in navigator))return;let had=!!navigator.serviceWorker.controller,done=false;
  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})});setInterval(()=>r.update(),3600000)}).catch(()=>{}));
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(done)return;done=true;if(!window.__busy())location.reload();else{toast('Hay una versión nueva: se aplicará al cerrar esta ventana');const t=setInterval(()=>{if(!window.__busy()){clearInterval(t);location.reload()}},1000)}})})();
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}if(done)return;done=true;showUpdBar('✅ Versión nueva lista',()=>location.reload())})})();
 
 // ---------- aviso de versión nueva ----------
 // Compara la versión que está usando el celular con la más nueva publicada; si son distintas, ofrece actualizar.
 function curVer(){return new Promise(res=>{const sw=navigator.serviceWorker,c=sw&&sw.controller;if(!c)return res(null);const h=e=>{if(e.data&&e.data.version){sw.removeEventListener('message',h);res(e.data.version)}};sw.addEventListener('message',h);c.postMessage('version');setTimeout(()=>res(null),2500)})}
 async function checkLatest(){try{const t=await (await fetch('sw.js?t='+Date.now(),{cache:'no-store'})).text();const m=t.match(/VERSION='([^']+)'/);if(!m)return;const latest=m[1],cur=await curVer();window.__verCur=cur;window.__verNew=latest;const v=$('verlbl');if(v)v.textContent=`Versión ${cur||latest}${cur&&cur!==latest?` · nueva: ${latest}`:''}`;
-  if(cur&&cur!==latest&&!$('updbar')){const b=document.createElement('div');b.id='updbar';b.className='updbar';b.innerHTML=`<span>🔄 Hay una versión nueva (${esc(latest)})</span><button>Actualizar</button>`;b.querySelector('button').onclick=forceUpdate;document.body.appendChild(b)}}catch(e){}}
+  if(cur&&verNum(latest)>verNum(cur))showUpdBar(`🔄 Hay una versión nueva (${esc(latest)})`,forceUpdate)}catch(e){}}
+const verNum=v=>+((String(v||'').match(/\d+/)||[0])[0]);
+// Nunca recarga sola: muestra una barra y el jugador decide cuándo actualizar.
+function showUpdBar(txt,fn){let b=$('updbar');if(!b){b=document.createElement('div');b.id='updbar';b.className='updbar';document.body.appendChild(b)}b.innerHTML=`<span>${txt}</span><button>Actualizar</button><button class="x" aria-label="Después">✕</button>`;b.querySelector('button').onclick=fn;b.querySelector('.x').onclick=()=>b.remove()}
 addEventListener('load',()=>setTimeout(checkLatest,1500));document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(checkLatest,1500)});

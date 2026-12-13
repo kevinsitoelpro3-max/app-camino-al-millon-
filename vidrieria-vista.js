@@ -151,7 +151,9 @@ function mgSign(cb){if(window.MG_AUTO!=null)return cb('M10 30 L40 10 L60 32 L90 
   const path=M.strokes.map(s=>s.map((p,i)=>`${i?'L':'M'}${(p.x/3.2).toFixed(1)} ${(p.y/3.5).toFixed(1)}`).join(' ')).join(' ');M.end();cb(path)}}
 
 // ---------- pantallas ----------
-function render(){const app=$('app');if(!S){app.innerHTML=startHTML();$('ft')&&$('ft').remove();return}
+// Lleva la vista a la barra de pestañas (no hasta el encabezado), solo si estabas más abajo.
+function toTabs(){const t=document.querySelector('.tabs');if(!t)return;const y=t.getBoundingClientRect().top+scrollY-6;if(scrollY>y)scrollTo(0,y)}
+function render(){const app=$('app'),keepY=scrollY;if(!S){app.innerHTML=startHTML();$('ft')&&$('ft').remove();return}
  const nreq=S.req.length,nof=S.cofs.length,hp=S.hrs/hrsMax()*100;
  let h=`<div class="hd"><button class="gear" onclick="settings()" aria-label="Ajustes">⚙️</button><button class="gear g3d" onclick="open3D()" aria-label="Ver en 3D">🧊</button><div class="row"><small>Mes ${mon()} · ${DIAS[(S.day-1)%7]} ${dom()}/${DPM}</small><small>⭐ ${Math.round(S.rep)} reputación</small></div>
   ${shopSVG()}
@@ -159,11 +161,11 @@ function render(){const app=$('app');if(!S){app.innerHTML=startHTML();$('ft')&&$
   <div class="stats"><div>⏱️ Horas hoy<b>${h1(S.hrs)}</b><div class="bar"><i style="width:${hp}%"></i></div></div><div>⭐ Reputación<b>${Math.round(S.rep)}</b><div class="bar"><i style="width:${S.rep}%"></i></div></div><div>🛠️ Trabajos<b>${S.ord.filter(o=>!o.cid).length}</b><small>${S.cons.filter(c=>c.st==='activo').length} contrato${S.cons.filter(c=>c.st==='activo').length===1?'':'s'}</small></div></div></div>
   <nav class="tabs">${[['ped',`📋 Pedidos${nreq?`<span class="badge">${nreq}</span>`:''}`],['con',`📁 Proyectos${nof?`<span class="badge">${nof}</span>`:''}`],['tal','✂️ Taller'],['ia','🤖 IA'],['eq',`👥 Equipo${(S.emp||[]).length?` <small>${S.emp.length}</small>`:''}`],['bod','📦 Bodega'],['pre',`🏦 Préstamos${(S.loans||[]).length?`<span class="badge">${S.loans.length}</span>`:''}`],['his','📊 Historial']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${n}</button>`).join('')}</nav>`;
  h+={ped:vPed,con:vCon,tal:vTal,bod:vBod,his:vHis,ia:vIA,pre:vPre,eq:vEq}[tab]();
- app.innerHTML=h;const bd=$('board');if(bd)bd.addEventListener('click',boardTap);
+ app.innerHTML=h;if(Math.abs(scrollY-keepY)>2)scrollTo(0,keepY);const bd=$('board');if(bd)bd.addEventListener('click',boardTap);
  if(!$('ft')){const f=document.createElement('div');f.className='ft';f.id='ft';document.body.appendChild(f)}
  $('ft').innerHTML=`<div class="in"><button onclick="closeDay()">Cerrar el día ▶</button></div>`;
  if(!S.tut){S.tut=1;save();help()}}
-function go(t){tab=t;window.scrollTo(0,0);render()}
+function go(t){tab=t;render();toTabs()}
 function dueChip(o){const d=o.due-S.day;return d<0?`<span class="chip warn">Atrasado ${-d} día${d<-1?'s':''}</span>`:d===0?'<span class="chip gold">Entrega hoy</span>':d===1?'<span class="chip gold">Entrega mañana</span>':`<span class="chip">Entrega en ${d} días</span>`}
 const glName=g=>g==='templado'?'Templado 10 mm':GL[g].n;
 function stepsHTML(o){const c=curStep(o);return `<div class="steps">${o.steps.map(s=>`<span class="st${s.done?' done':s===c?' cur':''}">${s.done?'✓':STEP[s.k][0]} ${STEP[s.k][1]}${s.q!=null?` <small>${s.q}</small>`:''}</span>`).join('<i>›</i>')}</div>`}

@@ -36,7 +36,7 @@ function shopSVG(){const f=clamp(S.hrs/hrsMax(),0,1),mix=(a,b)=>a.map((v,i)=>Mat
  ${sheets}<rect x="40" y="122" width="66" height="4" fill="#8b6b4a"/>
  <rect x="150" y="66" width="72" height="30" rx="2" fill="#8b6b4a"/>${tools}
  <rect x="104" y="106" width="88" height="5" rx="1" fill="#b08a5a"/><rect x="108" y="111" width="4" height="21" fill="#7a5b3c"/><rect x="184" y="111" width="4" height="21" fill="#7a5b3c"/><rect x="112" y="102" width="60" height="4" fill="#bfe6f7" opacity=".9"/>
- ${man(132,'#2a7fa8')}${S.staff.ayudante?man(206,'#e67e22','#f1c40f'):''}${S.staff.maestro?man(92,'#27ae60','#ecf0f1'):''}
+ ${man(132,'#2a7fa8')}${(S.emp||[]).slice(0,5).map((e,i)=>man([92,206,114,184,226][i],ROLES[e.r].col,ROLES[e.r].mgr?'#2c3e50':'#f1c40f')).join('')}
  ${has('pickup')?`<g transform="translate(262,92)"><rect x="0" y="12" width="88" height="20" rx="4" fill="#c0392b"/><path d="M8 12 L18 0 H46 L52 12Z" fill="#c0392b"/><rect x="22" y="3" width="20" height="9" fill="#bfe6f7"/><circle cx="20" cy="33" r="7" fill="#222"/><circle cx="70" cy="33" r="7" fill="#222"/><rect x="56" y="6" width="30" height="6" fill="#9fd6ef" opacity=".7"/></g>`:`<rect x="268" y="96" width="4" height="36" fill="#7f8c8d"/><rect x="258" y="88" width="24" height="10" rx="2" fill="#16a085"/><text x="270" y="96" text-anchor="middle" font-size="6.5" fill="#fff" font-family="Figtree,sans-serif">BUS</text>`}
  ${has('ia')?`<rect x="196" y="98" width="26" height="8" rx="1.5" fill="#222"/><rect x="198" y="88" width="22" height="11" rx="1.5" fill="#1b2631" stroke="#5dade2"/><text x="209" y="97" text-anchor="middle" font-size="7">🤖</text>`:''}
  </svg>`}
@@ -139,8 +139,8 @@ function render(){const app=$('app');if(!S){app.innerHTML=startHTML();$('ft')&&$
   ${shopSVG()}
   <div class="row" style="margin-top:8px;padding-right:0"><div class="big">${fmt(S.cash)}</div><small>Fin de mes: ${fmt(costsTot())} · ${DPM-dom()} días</small></div>
   <div class="stats"><div>⏱️ Horas hoy<b>${h1(S.hrs)}</b><div class="bar"><i style="width:${hp}%"></i></div></div><div>⭐ Reputación<b>${Math.round(S.rep)}</b><div class="bar"><i style="width:${S.rep}%"></i></div></div><div>🛠️ Trabajos<b>${S.ord.filter(o=>!o.cid).length}</b><small>${S.cons.filter(c=>c.st==='activo').length} contrato${S.cons.filter(c=>c.st==='activo').length===1?'':'s'}</small></div></div></div>
-  <nav class="tabs">${[['ped',`📋 Pedidos${nreq?`<span class="badge">${nreq}</span>`:''}`],['con',`📜 Contratos${nof?`<span class="badge">${nof}</span>`:''}`],['tal','✂️ Taller'],['ia','🤖 IA'],['bod','📦 Bodega'],['pre',`🏦 Préstamos${(S.loans||[]).length?`<span class="badge">${S.loans.length}</span>`:''}`],['his','📊 Historial']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${n}</button>`).join('')}</nav>`;
- h+={ped:vPed,con:vCon,tal:vTal,bod:vBod,his:vHis,ia:vIA,pre:vPre}[tab]();
+  <nav class="tabs">${[['ped',`📋 Pedidos${nreq?`<span class="badge">${nreq}</span>`:''}`],['con',`📜 Contratos${nof?`<span class="badge">${nof}</span>`:''}`],['tal','✂️ Taller'],['ia','🤖 IA'],['eq',`👥 Equipo${(S.emp||[]).length?` <small>${S.emp.length}</small>`:''}`],['bod','📦 Bodega'],['pre',`🏦 Préstamos${(S.loans||[]).length?`<span class="badge">${S.loans.length}</span>`:''}`],['his','📊 Historial']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${n}</button>`).join('')}</nav>`;
+ h+={ped:vPed,con:vCon,tal:vTal,bod:vBod,his:vHis,ia:vIA,pre:vPre,eq:vEq}[tab]();
  app.innerHTML=h;const bd=$('board');if(bd)bd.addEventListener('click',boardTap);
  if(!$('ft')){const f=document.createElement('div');f.className='ft';f.id='ft';document.body.appendChild(f)}
  $('ft').innerHTML=`<div class="in"><button onclick="closeDay()">Cerrar el día ▶</button></div>`;
@@ -150,15 +150,16 @@ function dueChip(o){const d=o.due-S.day;return d<0?`<span class="chip warn">Atra
 const glName=g=>g==='templado'?'Templado 10 mm':GL[g].n;
 function stepsHTML(o){const c=curStep(o);return `<div class="steps">${o.steps.map(s=>`<span class="st${s.done?' done':s===c?' cur':''}">${s.done?'✓':STEP[s.k][0]} ${STEP[s.k][1]}${s.q!=null?` <small>${s.q}</small>`:''}</span>`).join('<i>›</i>')}</div>`}
 function stepButtons(o){const s=curStep(o);if(!s)return '';
- if(s.k==='cortar')return `<button onclick="toTaller('${o.g}')">✂️ Ir a cortar (${o.pcs.filter(p=>!p.cut).length} pieza${o.pcs.filter(p=>!p.cut).length===1?'':'s'})</button>`;
- if(s.k==='fabrica')return `<button class="sec" disabled>🏭 Llega ${o.fab-S.day>0?`en ${o.fab-S.day} día${o.fab-S.day>1?'s':''}`:'mañana'}</button>`;
+ if(s.k==='cortar'){const ce=bestEmp('cortar',cutT());return `<button onclick="toTaller('${o.g}')">✂️ Ir a cortar (${o.pcs.filter(p=>!p.cut).length} pieza${o.pcs.filter(p=>!p.cut).length===1?'':'s'})</button>${ce?`<button class="sec" onclick="doStep(${o.id},'emp')">${ce.av} Encargar a ${ce.n.split(' ')[0]}</button>`:''}`}
+ if(s.k==='fabrica'&&!o.fabNow)return `<button class="sec" disabled>🏭 Llega ${o.fab-S.day>0?`en ${o.fab-S.day} día${o.fab-S.day>1?'s':''}`:'mañana'}</button>`;
  const nd=stepNeed(o,s);if(nd.length)return `<button class="sec" disabled>🔒 Necesitas: ${nd.map(k=>TOOLS[k].n).join(', ')}</button>`;
- let hh=s.h;if(s.k==='pulir'&&has('angular'))hh/=2;if(s.k==='medir'&&has('laser'))hh=.25;
+ const hh=stepHours(o,s),emp=bestEmp(s.k,hh);
  const playable=['medir','pulir','taladrar','instalar'].includes(s.k)&&!(s.k==='pulir'&&has('canteadora'))&&!(s.k==='medir'&&has('laser'));
- return `${playable?`<button onclick="doStep(${o.id},'play')" ${S.hrs<hh?'disabled':''}>${STEP[s.k][0]} ${STEP[s.k][1]} yo (${h1(hh)})</button>`:''}<button class="${playable?'sec':''}" onclick="doStep(${o.id},'auto')" ${S.hrs<hh?'disabled':''}>⚡ ${playable?`Rápido (calidad ${autoQ()})`:`${STEP[s.k][1]} (${h1(hh)})`}</button>`}
+ return `${playable?`<button onclick="doStep(${o.id},'play')" ${S.hrs<hh?'disabled':''}>${STEP[s.k][0]} ${STEP[s.k][1]} yo (${h1(hh)})</button>`:''}<button class="${playable?'sec':''}" onclick="doStep(${o.id},'auto')" ${S.hrs<hh?'disabled':''}>⚡ ${playable?`Rápido (calidad ${autoQ()})`:`${STEP[s.k][1]} (${h1(hh)})`}</button>${emp?`<button class="sec" onclick="doStep(${o.id},'emp')">${emp.av} Encargar a ${emp.n.split(' ')[0]} ${'⭐'.repeat(emp.sk)}</button>`:''}`}
 function vPed(){let h='';
  if(S.day<=2&&!S.ord.length)h+=`<div class="hint">💡 Empieza con trabajos sencillos (espejos, mesas, reposiciones). Con el anticipo compras vidrio. Cada trabajo tiene pasos: hazlos tú para mejor calidad, o “rápido” para ahorrar esfuerzo.</div>`;
- h+=`<div class="card"><h3>🔔 Clientes de hoy</h3>${S.req.length?'':'<p class="mut">Ya atendiste a todos. Mañana llegan más.</p>'}`;
+ if(S.report&&S.report.length>1)h+=`<div class="card rep"><h3>📋 Lo que pasó mientras cerrabas</h3>${S.report.map(x=>/Reporte/.test(x)?`<h4>${x}</h4>`:`<p>${x}</p>`).join('')}</div>`;
+ h+=`<div class="card"><h3>🔔 Clientes de hoy</h3>${S.req.length?(has('ia')?`<div class="btns"><button class="ai" onclick="iaQuoteAll()">🤖 Cotizar todo con IA</button></div>`:''):'<p class="mut">Ya atendiste a todos. Mañana llegan más.</p>'}`;
  for(const r of S.req){const q=quoteOpts(r);h+=`<div class="req"><div class="rq">${prodSVG(r,92)}<div><h3>${r.ic} ${r.n}</h3><div class="mut">${esc(r.cl)} · ${glName(r.g)}</div><div class="mut">${r.meas?`Hueco aprox. ${Math.round(r.W/10)*10}×${Math.round(r.H/10)*10} cm (hay que medir)`:`${r.truePcs.length>1?r.truePcs.length+' piezas de ':''}${r.truePcs[0].w}×${r.truePcs[0].h} cm`} · ${h1(hoursOf(r))}</div>
   <span class="chip">Entrega en ${r.days} día${r.days>1?'s':''}</span>${r.mult>1&&r.t==='urg'?'<span class="chip gold">Urgente</span>':''}</div></div>
   <div class="steps">${r.steps.map(s=>`<span class="st">${STEP[s.k][0]} ${STEP[s.k][1]}</span>`).join('<i>›</i>')}</div>
@@ -194,6 +195,7 @@ function vTal(){let h='';
   h+=`<div class="card"><h3>✂️ Mesa de corte</h3><p class="mut">Elige el vidrio y de dónde cortar. Puedes juntar piezas de varios trabajos (y de contratos) en la misma lámina.</p>
   <div class="seg">${gs.map(k=>{const n=piecesFor(k).length;return `<button class="${g===k?'on':''}" onclick="cutSrc='${k}';render()">${GL[k].n}${n?` · ${n}`:''}</button>`}).join('')}</div>
   <h4>Piezas por cortar en ${GL[g].n}</h4>${piecesFor(g).length?`<div class="pcs">${piecesFor(g).map(z=>`<span class="pc">${z.o.ic} ${z.p.w}×${z.p.h}</span>`).join('')}</div>`:'<p class="mut">No tienes piezas pendientes de este vidrio.</p>'}
+  ${has('ia')||has('cnc')?`<div class="btns"><button class="ai" onclick="iaCutAll()">${has('cnc')?'🦾':'🤖'} Cortar todo lo pendiente</button></div>`:''}
   <h4>Material</h4><div class="srcs"><button ${S.stock[g]<1?'disabled':''} onclick="startCut('${g}','new')">🟦 Lámina nueva ${SW}×${SH} cm · tienes ${S.stock[g]}</button>
   ${S.ret.filter(r=>r.g===g).map(r=>`<button onclick="startCut('${g}','${r.id}')">🔹 Retazo ${r.w}×${r.h} cm</button>`).join('')}</div>
   ${S.stock[g]<1&&!S.ret.some(r=>r.g===g)?`<div class="hint">No tienes ${GL[g].n}. Cómpralo en <b>Bodega</b>.</div>`:''}</div>`;return h}
@@ -207,14 +209,14 @@ function vTal(){let h='';
   </svg>
   <h4>Piezas de ${GL[cut.g].n}</h4><div class="palette">${pcs.map(z=>{const on=sel&&sel.oid===z.o.id&&sel.i===z.i;return isPlaced(z.o.id,z.i)?'':`<button class="${on?'on':''}" onclick="sel={oid:${z.o.id},i:${z.i},rot:${on&&sel.rot}};render()">${z.o.ic} ${on&&sel.rot?`${z.p.h}×${z.p.w}`:`${z.p.w}×${z.p.h}`}</button>`}).join('')||'<span class="mut">Ya pusiste todas las piezas.</span>'}</div>
   <div class="btns"><button class="sec" ${sel?'':'disabled'} onclick="sel.rot=!sel.rot;render()">↻ Girar</button><button class="sec" onclick="cut.placed=[];nextSel();render()">Quitar todo</button><button class="sec" onclick="cut=null;render()">Cambiar vidrio</button></div>
-  <div class="btns"><button class="${has('ia')?'ai':'sec'}" onclick="${has('ia')?'iaNest()':"toast('Necesitas el Asistente IA (Bodega)')"}">🤖 Acomodar con IA</button></div>
+  <div class="btns"><button class="${has('ia')?'ai':'sec'}" onclick="${has('ia')?'iaNest()':"toast('Necesitas el Asistente IA (Bodega)')"}">🤖 Acomodar con IA</button>${bestEmp('cortar',need||cutT())&&cut.placed.length?`<button class="sec" onclick="doCut('emp')">${bestEmp('cortar',need||cutT()).av} Que lo corte ${bestEmp('cortar',need||cutT()).n.split(' ')[0]}</button>`:''}</div>
   <div class="btns"><button onclick="doCut('play')" ${cut.placed.length?'':'disabled'} style="min-height:54px;font-size:16px">✂️ Cortar yo (${h1(need)})</button><button class="sec" onclick="doCut('auto')" ${cut.placed.length?'':'disabled'}>⚡ Rápido</button></div></div>`;
  return h}
 function vBod(){const costs=monthCosts();let h=`<div class="card"><h3>🟦 Láminas de vidrio (${SW}×${SH} cm)</h3>`;
  for(const[g,G]of Object.entries(GL)){const c=Math.round(G.c*pf()),nr=S.ret.filter(r=>r.g===g).length;h+=`<div class="tool"><span class="ti" style="color:${G.col}">▰</span><div><b>${G.n}</b><div class="mut">${fmt(c)} c/u · tienes ${S.stock[g]}${nr?` y ${nr} retazo${nr>1?'s':''}`:''}</div></div><button class="sec" onclick="buy('${g}',1)">+1</button><button class="sec" onclick="buy('${g}',3)">+3</button></div>`}
  h+=`<p class="mut">El templado se manda a hacer a la fábrica después de medir (3 días).</p></div>`;
  h+=`<div class="card"><h3>🧰 Herramientas</h3><p class="mut">Ya tienes: cortavidrio de rodaja, cinta métrica, piedra de pulir y pistola de silicón.</p>${Object.entries(TOOLS).map(([k,t])=>`<div class="tool"><span class="ti">${t.ic}</span><div><b>${t.n}</b><div class="mut">${t.d}</div></div>${has(k)?'<span class="chip ok">Tienes</span>':`<button onclick="buyTool('${k}')">${t.c?fmt(t.c):`${fmt(t.mes)}/mes`}</button>`}</div>`).join('')}</div>`;
- h+=`<div class="card"><h3>👥 Personal</h3>${Object.entries(STAFF).map(([k,t])=>`<div class="tool"><span class="ti">${t.ic}</span><div><b>${t.n}</b><div class="mut">${t.d} Sueldo ${fmt(t.mes)}/mes.</div></div><button class="${S.staff[k]?'sec':''}" onclick="hire('${k}')">${S.staff[k]?'Despedir':'Contratar'}</button></div>`).join('')}</div>`;
+ h+=`<div class="hint">👥 Para contratar gente ve a la pestaña <b>Equipo</b>.</div>`;
  h+=`<div class="card"><h3>📅 Este mes</h3><div class="kv"><span>Día</span><b>${dom()} de ${DPM}</b></div>${costs.map(c=>`<div class="kv"><span>${c[0]}</span><b>${fmt(c[1])}</b></div>`).join('')}<div class="kv"><span><b>A pagar el día ${DPM}</b></span><b>${fmt(costsTot())}</b></div><div class="kv"><span>Entró / salió en el mes</span><b>${fmt(S.ms.in)} / ${fmt(S.ms.out)}</b></div><p class="mut">Si el último día no te alcanza para pagar, la vidriería cierra. Cada mes la renta sube ${Math.round((RENTG-1)*100)}%.</p></div>`;
  return h}
 function vIA(){if(!has('ia'))return `<div class="card iacard"><h3>🤖 Asistente IA</h3><p>Un asistente que trabaja contigo como lo haría una IA de verdad, con los números reales de tu taller:</p>
@@ -222,8 +224,10 @@ function vIA(){if(!has('ia'))return `<div class="card iacard"><h3>🤖 Asistente
   <div class="btns"><button class="ai" onclick="buyTool('ia')">Suscribirme · ${fmt(TOOLS.ia.mes)}/mes</button></div><p class="mut">Se cobra al final de cada mes, como cualquier suscripción.</p></div>`;
  if(!chat.length)chat=[{ai:1,t:'¡Hola! Soy tu asistente. Pregúntame lo que quieras sobre tu taller.'}];
  return `<div class="card"><h3>🤖 Asistente IA</h3><div class="chat">${chat.map(m=>`<div class="msg ${m.ai?'ai':'me'}">${m.t==='…'?'<span class="typing"><i></i><i></i><i></i></span>':m.t}</div>`).join('')}<div id="chatend"></div></div>
+  ${(()=>{const f=forecast(),mx=Math.max(S.cash,f.por,f.c,1);return `<div class="fc"><h4>📈 Proyección al fin de mes (${f.days} d)</h4>${[['Efectivo hoy',S.cash,'#2a7fa8'],['Por cobrar',f.por,'#2fbf7f'],['A pagar',f.c,'#e8775f']].map(([l,v,c])=>`<div class="fb"><span>${l}</span><i style="width:${Math.max(2,v/mx*100)}%;background:${c}"></i><b>${fmt(v)}</b></div>`).join('')}<div class="kv"><span><b>Te quedaría</b></span><b class="${f.proj>=0?'pos':'neg'}">${fmt(f.proj)}</b></div></div>`})()}
   <div class="qs">${IAQ.map(([k,t])=>`<button class="sec" onclick="iaSay('${k}')">${t}</button>`).join('')}</div>
   <div class="btns"><button class="ai" onclick="iaPlan()">🗓️ Organiza mi día con el equipo</button></div>
+  <button class="tog${S.brief!==false?' on':''}" onclick="S.brief=S.brief===false;save();render()"><span>☀️ Resumen cada mañana</span><i></i></button>
   <div class="ask"><input id="iaq" placeholder="Escribe tu pregunta…" onkeydown="if(event.key==='Enter')iaAsk()"><button onclick="iaAsk()">➤</button></div></div>`}
 function vPre(){const ls=S.loans||[],cu=ls.reduce((a,l)=>a+l.cuota,0);let h='';
  if(ls.length)h+=`<div class="card"><h3>📋 Tus préstamos</h3>${ls.map(l=>{const L=LENDERS[l.k];return `<div class="req"><div class="rq"><div class="cic">${L.ic}</div><div><h3>${L.n}</h3><div class="mut">Prestaron ${fmt(l.P)} · ${l.n} cuotas de ${fmt(l.cuota)}</div></div></div>
@@ -242,6 +246,23 @@ function loanForm(k){const L=LENDERS[k],st={P:Math.min(L.max(),Math.max(1000,Mat
   ${err?`<div class="hint">${err}</div>`:`<p class="mut">Te depositan hoy. La primera cuota se cobra al final del próximo mes.</p>`}`},
   buttons:[['✍️ Firmar pagaré',()=>{const e=loanCheck(k,st.P,st.n);if(e)return toast(e);mgSign(sig=>takeLoan(k,st.P,st.n,sig))},'gold'],['Cancelar',null]],
   onDraw:el=>{const inp=el.querySelector('#lnP');inp.onchange=()=>{st.P=clamp(Math.round((+inp.value||0)/100)*100,500,L.max());drawModal()};el.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>{st.P=Math.max(500,+b.dataset.lp);drawModal()});el.querySelectorAll('[data-ln]').forEach(b=>b.onclick=()=>{st.n=+b.dataset.ln;drawModal()});const g=el.querySelector('.gold');if(g&&loanCheck(k,st.P,st.n))g.disabled=true}})}
+function vEq(){const team=(S.emp||[]).slice().sort((a,b)=>Object.keys(DEPS).indexOf(ROLES[a.r].dep)-Object.keys(DEPS).indexOf(ROLES[b.r].dep));const ger=team.find(e=>e.r==='gerT');
+ let h=`<div class="card"><h3>🏢 Organigrama</h3><div class="org"><div class="node boss">👑<div><b>Jefe</b><small>Tú · ${esc(S.name)}</small></div></div><i class="ln"></i>
+  <div class="node ${ger?'':'vac'}">🧑‍💼<div><b>Gerente general</b><small>${ger?esc(ger.n):'Vacante'}</small></div></div><i class="ln"></i><div class="deps">
+  ${Object.entries(DEPS).filter(([k])=>k!=='ger').map(([k,[ic,n,d]])=>{const m=team.filter(e=>ROLES[e.r].dep===k),fr=m.filter(e=>ROLES[e.r].does.length).reduce((a,e)=>a+Math.max(0,e.hrs),0);
+   return `<div class="dep ${m.length?'':'vac'}"><div class="dh2">${ic} <b>${n}</b></div><div class="avs">${m.length?m.map(e=>`<span class="av sm" style="background:${ROLES[e.r].col}" title="${esc(e.n)}">${e.av}</span>`).join(''):'<small>Vacante</small>'}</div><small>${m.length?(m.some(e=>ROLES[e.r].does.length)?`${h1(fr)} libres hoy`:d):d}</small></div>`}).join('')}</div></div>
+  <p class="mut" style="margin:10px 0 0">${team.length}/${MAXEMP} personas. ${!ger&&teamWorkers().length?'Sin gerente general, cada quien trabaja solo en lo que le encargas.':''}</p></div>`;
+ if(hasRole('mkt'))h+=`<div class="card"><h3>📣 Marketing</h3><p class="mut">Una campaña en Facebook e Instagram trae +3 clientes al día durante 7 días.</p><div class="btns"><button onclick="campaign()" ${(S.camp||0)>S.day?'disabled':''}>${(S.camp||0)>S.day?`Campaña activa (${S.camp-S.day} días)`:`📣 Lanzar campaña · ${fmt(800)}`}</button></div></div>`;
+ h+=`<div class="card"><h3>👥 Tu equipo</h3>${team.length?'':'<p class="mut">Trabajas solo. Contrata gente para que el taller avance aunque tú no estés en todo.</p>'}`;
+ for(const e of team){const R=ROLES[e.r];h+=`<div class="emp"><div class="av" style="background:${R.col}">${e.av}</div><div><b>${esc(e.n)}</b><div class="mut">${R.ic} ${R.n} · ${'⭐'.repeat(e.sk)}${'☆'.repeat(5-e.sk)} · ${fmt(e.sal)}/mes</div>
+  ${R.does.length?`<div class="meter" title="horas"><i style="width:${Math.max(0,e.hrs)/8*100}%"></i></div><small class="mut">${h1(Math.max(0,e.hrs))} libres hoy · experiencia ${e.xp||0}/${15*e.sk}${e.sk>=5?' (máximo)':''}</small>`:`<small class="mut">${R.d}</small>`}</div><button class="sec" onclick="fireEmp(${e.id})">Despedir</button></div>`}
+ h+=`</div>`;
+ if(hasRole('gerT')||teamWorkers().length)h+=`<div class="card"><h3>🧑‍💼 Trabajo del equipo</h3><p class="mut">${hasRole('gerT')?'Tu gerente general reparte el trabajo al cerrar el día. También puedes ponerlos a trabajar ahora.':'Sin gerente, tu equipo solo trabaja en lo que le encargas. Con un gerente general se organizan solos.'}</p><div class="btns"><button onclick="BATCH=true;const r=teamWork(${hasRole('gerT')});BATCH=false;save();render();toast(r.length?r.join(' · '):'Tu equipo no tiene nada que hacer ahora (o sin horas).')">👷 Repartir trabajo ahora</button></div></div>`;
+ if(hasRole('gerC')||hasRole('vend'))h+=`<div class="card"><h3>🤝 Política de precios</h3><p class="mut">Cómo cotiza tu equipo de ventas cada mañana.</p><div class="seg">${[['auto','🤖 Inteligente'],['bajo','Bajo'],['justo','Justo'],['alto','Alto']].map(([k,n])=>`<button class="${S.pol===k?'on':''}" onclick="S.pol='${k}';save();render()">${n}</button>`).join('')}</div></div>`;
+ h+=`<div class="card"><h3>📨 Candidatos</h3><p class="mut">Llegan nuevos cada semana (próximos en ${Math.max(0,7-(S.day-(S.candDay||0)))} días). Contratar no cuesta; pagas el sueldo a fin de mes.</p>`;
+ for(const c of S.cands||[]){const R=ROLES[c.r];h+=`<div class="emp cv"><div class="av" style="background:${R.col}">${c.av}</div><div><b>${esc(c.n)}</b><div class="mut">${R.ic} ${R.n} · ${'⭐'.repeat(c.sk)}${'☆'.repeat(5-c.sk)} · pide ${fmt(c.sal)}/mes</div><small class="mut">${R.d}${R.does.length?` Calidad ≈${Math.round(R.q[0]+(R.q[1]-R.q[0])*(c.sk-1)/4)}.`:''} “${c.fr}”</small></div><button onclick="hireEmp(${c.id})">Contratar</button></div>`}
+ if(has('ia'))h+=`<div class="ia">🤖 ${iaTeamAnswer()}</div>`;
+ return h+'</div>'}
 function vHis(){const q=S.tot.qn?Math.round(S.tot.q/S.tot.qn):0;return `<div class="card"><h3>📊 Tus números</h3><div class="kv"><span>Total cobrado</span><b>${fmt(S.tot.gan)}</b></div><div class="kv"><span>Trabajos entregados</span><b>${S.tot.done} (${S.tot.late} tarde)</b></div><div class="kv"><span>Calidad promedio</span><b>${q||'—'}</b></div><div class="kv"><span>Piezas cortadas / quebradas</span><b>${S.tot.cuts} / ${S.tot.broken}</b></div><div class="kv"><span>Medidas que no cupieron</span><b>${S.tot.nofit}</b></div><div class="kv"><span>Láminas usadas</span><b>${S.tot.sheets}</b></div><div class="kv"><span>Deuda actual</span><b>${fmt(debt())}</b></div></div>
  <div class="card"><h3>📜 Lo que ha pasado</h3>${S.log.length?S.log.map(l=>`<div class="kv" style="display:block"><span class="mut" style="font-size:12px">Mes ${Math.floor((l.d-1)/DPM)+1} · día ${(l.d-1)%DPM+1}</span><div>${l.t}</div></div>`).join(''):'<p class="mut">Aún nada.</p>'}</div>`}
 function startHTML(){const rec=getRecords('vidrieria');return `<div class="start"><a class="back" href="index.html">← Oficios</a><br><span class="chip ok">🪟 Oficio: vidriero</span><h1>Vidriería</h1>
@@ -254,9 +275,10 @@ function help(){showModal({title:'🪟 Cómo se juega',html:`<p><b>1. Cotiza.</b
  <p><b>3. Calidad.</b> Con calidad alta te dan propina y sube tu reputación; con calidad baja se quejan y te descuentan.</p>
  <p><b>4. Contratos.</b> Hoteles, colegios, oficinas y municipalidades ofrecen contratos grandes con anticipo, fases y multas. Puedes negociar y firmas con el dedo.</p>
  <p><b>5. Herramientas.</b> Cada una abre trabajos nuevos o te hace más rápido. El 🤖 Asistente IA te ayuda a cortar, cotizar y planear.</p>
- <p><b>6. Préstamos.</b> Banco, cooperativa o prestamista: te dan efectivo hoy y pagas cuotas cada fin de mes. Úsalos para herramientas que te dejen más de lo que cuestan.</p>
- <p><b>7. Renta.</b> Cada mes tiene ${DPM} días. El último pagas renta, sueldos y servicios. Si no te alcanza, cierras.</p>`,buttons:[['¡Entendido!',null]]})}
+ <p><b>6. Equipo.</b> Arma tu organigrama: marketing trae clientes, ventas los atiende, corte, armado e instalación hacen el trabajo (8 horas al día cada quien, calidad según sus estrellas), bodega compra el vidrio y contabilidad recupera el IVA. El gerente general coordina a todos; tú eres el jefe.</p>
+ <p><b>7. Préstamos.</b> Banco, cooperativa o prestamista: te dan efectivo hoy y pagas cuotas cada fin de mes. Úsalos para herramientas que te dejen más de lo que cuestan.</p>
+ <p><b>8. Renta.</b> Cada mes tiene ${DPM} días. El último pagas renta, sueldos y servicios. Si no te alcanza, cierras.</p>`,buttons:[['¡Entendido!',null]]})}
 function settings(){openSettings(S?[['❓ Cómo se juega',help],['🆕 Empezar de nuevo',()=>confirmBox('¿Empezar de nuevo?','Se pierde esta vidriería.',()=>{Store.del(SAVE);S=null;render()})]]:[['❓ Cómo se juega',help]])}
 function closeDay(){const pend=S.req.length;if(pend)confirmBox('¿Cerrar el día?',`Tienes ${pend} cliente${pend>1?'s':''} sin atender: se irán.`,endDay);else endDay()}
 
-S=Store.get(SAVE,null);if(S&&S.v!==2)S=null;render();
+S=Store.get(SAVE,null);if(S&&S.v!==2)S=null;S=migrateVid(S);render();

@@ -1,0 +1,98 @@
+// =================== Vidriería: equipo, gerentes e IA de apoyo ===================
+'use strict';
+const DEPS={ger:['🧑‍💼','Gerencia','Coordina a todos los departamentos cada día.'],mkt:['📣','Marketing','Trae clientes nuevos y lanza campañas.'],ven:['🤝','Ventas','Atiende clientes y negocia contratos.'],cor:['✂️','Corte','Corta las piezas en la mesa.'],arm:['🔧','Armado y acabado','Arma aluminio, pule, perfora y esmerila.'],ins:['🛠️','Instalación','Mide en sitio e instala.'],bod:['📦','Bodega y compras','Compra el vidrio a tiempo y más barato.'],con:['🧮','Contabilidad','Cuida los números y recupera el IVA.']};
+const ROLES={
+ ayud:{n:'Ayudante',ic:'👷',dep:'arm',does:['armar','pulir','fabrica'],base:3900,q:[64,82],col:'#e67e22',d:'Arma aluminio y pule cantos.'},
+ cort:{n:'Cortador',ic:'✂️',dep:'cor',does:['cortar'],base:4500,q:[70,94],col:'#2a7fa8',d:'Corta las piezas en la mesa. Con más estrellas, casi no quiebra.'},
+ inst:{n:'Instalador',ic:'🧰',dep:'ins',does:['medir','instalar','taladrar'],base:4800,q:[68,92],col:'#8e44ad',d:'Mide en sitio, perfora e instala. Con más estrellas, mide exacto.'},
+ puli:{n:'Pulidor',ic:'✨',dep:'arm',does:['pulir','taladrar','esmerilar'],base:4200,q:[68,92],col:'#16a085',d:'Pule, perfora y esmerila.'},
+ maes:{n:'Maestro vidriero',ic:'👨‍🔧',dep:'arm',does:['medir','cortar','pulir','taladrar','armar','instalar','esmerilar','fabrica'],base:6500,q:[80,96],col:'#27ae60',d:'Hace de todo con buena calidad.'},
+ vend:{n:'Vendedor',ic:'🛍️',dep:'ven',does:[],base:4000,col:'#e84393',d:'Atiende hasta 4 clientes cada mañana con tu política de precios.'},
+ mkt:{n:'Encargado de marketing',ic:'📣',dep:'mkt',does:[],base:5000,col:'#fd79a8',d:'+2 clientes al día y puede lanzar campañas en redes.'},
+ bod:{n:'Bodeguero (compras)',ic:'📦',dep:'bod',does:[],base:4000,col:'#a0522d',d:'Compra el vidrio que falta cada mañana con 10% de descuento del proveedor.'},
+ cont:{n:'Contador',ic:'🧮',dep:'con',does:[],base:5500,col:'#636e72',d:'Recupera el IVA: materiales 8% más baratos. Te da el estado de resultados cada mes.'},
+ gerT:{n:'Gerente general',ic:'🧑‍💼',dep:'ger',does:[],base:9000,mgr:1,col:'#34495e',d:'Al cerrar cada día reparte el trabajo entre todos los departamentos, compra vidrio si falta y entrega lo que esté listo.'},
+ gerC:{n:'Jefe de ventas',ic:'💼',dep:'ven',does:[],base:8500,mgr:1,col:'#2c3e50',d:'Negocia los contratos nuevos y sube 5% la probabilidad de que los clientes acepten. Si no hay vendedores, atiende él.'}};
+const NOMBRES=['Carlos','María','José','Ana','Luis','Rosa','Pedro','Sofía','Juan','Karla','Miguel','Lucía','Byron','Wendy','Edgar','Mayra','Selvin','Heidy','Otto','Glendy','Brenda','Wilson'];
+const APELL=['López','García','Pérez','Ajú','Cifuentes','Morales','Xicará','Hernández','Coc','Méndez','Batz','Ramírez','Tzoc','Orellana'];
+const FRASES=['Trabajé 3 años en una vidriería de la zona 1.','Soy puntual y aprendo rápido.','Sé manejar pickup y tengo licencia.','Hice instalaciones en edificios de la zona 10.','Busco estabilidad y crecer con ustedes.','Tengo experiencia con aluminio serie 25 y 35.','Me recomendó Don Beto, el de la ferretería.'];
+const MAXEMP=14;
+const teamWorkers=()=>(S.emp||[]).filter(e=>ROLES[e.r].does.length);
+const hasRole=r=>(S.emp||[]).some(e=>e.r===r);
+function mkEmp(r,sk){const R=ROLES[r];return{id:S.seq++,n:pick(NOMBRES)+' '+pick(APELL),r,sk,sal:Math.round(R.base*(.8+.1*sk)/50)*50,xp:0,hrs:0,av:pick(['👨','👩','🧔','👱‍♀️','👨‍🦱','👩‍🦱','👴']),fr:pick(FRASES)}}
+function genCands(){const pool=Object.keys(ROLES).filter(k=>!(ROLES[k].mgr&&S.rep<45));S.cands=Array.from({length:3},()=>{const r=pick(pool);return mkEmp(r,clamp(rint(1,3)+(Math.random()<.25?2:0)+(S.rep>=75?1:0),1,5))});S.candDay=S.day}
+const canDo=(e,k)=>ROLES[e.r].does.includes(k);
+function empQ(e,k){const R=ROLES[e.r];return Math.round(clamp(R.q[0]+(R.q[1]-R.q[0])*(e.sk-1)/4+rnd(-4,4),30,99))}
+function bestEmp(k,h){return teamWorkers().filter(e=>canDo(e,k)&&e.hrs+1e-9>=h).sort((a,b)=>b.sk-a.sk||b.hrs-a.hrs)[0]||null}
+function empXp(e){e.xp=(e.xp||0)+1;if(e.xp>=15*e.sk&&e.sk<5){e.sk++;e.xp=0;const old=e.sal;e.sal=Math.round(e.sal*1.1/50)*50;log(`⭐ ${e.n} subió a ${e.sk} estrellas como ${ROLES[e.r].n.toLowerCase()}. Su sueldo pasa de ${fmt(old)} a ${fmt(e.sal)}.`)}}
+function hireEmp(id){const c=(S.cands||[]).find(x=>x.id===id);if(!c)return;if(S.emp.length>=MAXEMP)return toast(`Tu taller tiene espacio para ${MAXEMP} personas.`);if(ROLES[c.r].mgr&&hasRole(c.r))return toast('Ya tienes un '+ROLES[c.r].n.toLowerCase()+'.');
+ c.hrs=0;S.emp.push(c);S.cands=S.cands.filter(x=>x!==c);log(`${ROLES[c.r].ic} Contrataste a ${c.n} como ${ROLES[c.r].n.toLowerCase()} (${'⭐'.repeat(c.sk)}, ${fmt(c.sal)} al mes). Empieza mañana.`);SFX.win();toast(`${c.av} ${c.n.split(' ')[0]} empieza mañana`);save();render()}
+function fireEmp(id){const e=S.emp.find(x=>x.id===id);if(!e)return;confirmBox(`¿Despedir a ${e.n}?`,`Le pagas una indemnización de medio sueldo: ${fmt(e.sal/2)}.`,()=>{money(-Math.round(e.sal/2));S.emp=S.emp.filter(x=>x!==e);log(`👋 Despediste a ${e.n}.`);save();render()})}
+function migrateVid(s){if(!s)return s;s.emp=s.emp||[];s.cands=s.cands||[];s.pol=s.pol||'auto';if(s.brief===undefined)s.brief=true;s.wk=s.wk||{};s.report=s.report||[];
+ if(s.staff){const S0=S;S=s;if(s.staff.ayudante)s.emp.push(Object.assign(mkEmp('ayud',3),{hrs:8}));if(s.staff.maestro)s.emp.push(Object.assign(mkEmp('maes',4),{hrs:8}));S=S0;delete s.staff}
+ if(!s.cands.length){const S0=S;S=s;genCands();S=S0}return s}
+
+// ---------- trabajo del equipo ----------
+// Corta todas las piezas pendientes: primero en retazos, luego en láminas nuevas.
+function autoCutAll(prefer,autoBuy,onlyG){const out=[];let tot=0,br=0;
+ for(const g of Object.keys(GL)){if(onlyG&&g!==onlyG)continue;let guard=0;
+  while(piecesFor(g).length&&guard++<12){let who=null,mode='auto';
+   if(prefer==='team'){who=bestEmp('cortar',cutT());if(!who)break;mode='emp'}else if(S.hrs+1e-9<cutT())break;
+   let ok=false;for(const rt of S.ret.filter(x=>x.g===g)){setCut(g,rt.id);if(nest()){ok=true;break}}
+   if(!ok){if(S.stock[g]<1){const c=Math.round(GL[g].c*pf());if(autoBuy&&S.cash>c+500){money(-c);S.stock[g]++;out.push(`🟦 Compró 1 lámina de ${GL[g].n}`)}else{cut=null;break}}setCut(g,'new');if(!nest()){cut=null;break}}
+   const maxN=Math.floor((who?who.hrs:S.hrs)/cutT()+1e-9);if(maxN<1){cut=null;break}if(cut.placed.length>maxN)cut.placed.length=maxN;
+   const r=doCut(mode,who,true);if(!r){cut=null;break}tot+=r.ok;br+=r.br}}
+ cut=null;sel=null;if(tot||br)out.push(`✂️ ${tot} pieza${tot===1?'':'s'} cortada${tot===1?'':'s'}${br?` (${br} quebrada${br>1?'s':''})`:''}`);return out}
+// El equipo avanza los pasos de los trabajos, del más urgente al menos urgente.
+function teamSteps(){let n=0,guard=0,prog=true;while(prog&&guard++<200){prog=false;for(const o of [...S.ord].sort((a,b)=>a.due-b.due)){const s=curStep(o);if(!s||s.k==='cortar'||(s.k==='fabrica'&&!o.fabNow)||stepNeed(o,s).length)continue;
+  const e=bestEmp(s.k,stepHours(o,s));if(!e)continue;doStep(o.id,'emp');if(s.done){n++;prog=true}}}return n}
+function teamWork(autoBuy){const out=[];out.push(...autoCutAll('team',autoBuy));const n=teamSteps();if(n)out.push(`🛠️ Tu equipo avanzó ${n} paso${n>1?'s':''}`);out.push(...autoCutAll('team',autoBuy));const n2=teamSteps();if(n2)out.push(`🛠️ …y ${n2} paso${n2>1?'s':''} más`);return out}
+function deliverReady(){const out=[];let tot=0,k=0;for(const o of [...S.ord])if(!o.cid&&ready(o)){tot+=deliver(o.id,true)||0;k++}if(k)out.push(`📦 Entregó ${k} trabajo${k>1?'s':''} y cobró ${fmt(tot)}`);
+ for(const c of S.cons)if(c.st==='activo'&&S.ord.some(o=>o.cid===c.id&&ready(o))){deliverUnits(c.id);out.push(`🏢 Entregó unidades a ${c.emp}`)}return out}
+function bodegaRun(){if(!hasRole('bod'))return [];const out=[];for(const g of Object.keys(GL)){const need=piecesFor(g).length;if(!need||S.stock[g]>=1)continue;const n=need>4?2:1,c=Math.round(GL[g].c*pf()*.9)*n;if(S.cash>c+1000){money(-c);S.stock[g]+=n;out.push(`📦 Compró ${n} lámina${n>1?'s':''} de ${GL[g].n} con descuento`)}}return out.length?['📦 Reporte de bodega:',...out]:[]}
+function managerRun(){if(!hasRole('gerT'))return [];const r=[...teamWork(true),...deliverReady()];return r.length?['🧑‍💼 Reporte del gerente general:',...r]:['🧑‍💼 Reporte del gerente general:','😌 No hubo trabajo pendiente para el equipo.']}
+function capLeft(days){return S.hrs+(days-1)*9+teamWorkers().reduce((a,e)=>a+(e.hrs+(days-1)*8)*.55,0)-committedH()}
+function iaPick(r,pol){if(hoursOf(r)>capLeft(r.days)*.85)return -1;if(pol==='bajo')return 0;if(pol==='justo')return 1;if(pol==='alto')return 2;
+ const opts=quoteOpts(r).map(([l,p,pr],k)=>({k,ev:pr*(p-r.mat-r.ex*pf())}));if(S.req.length>=4&&committedH()>capLeft(1))return 2;return opts.reduce((a,b)=>b.ev>a.ev?b:a).k}
+function salesRun(){const nv=(S.emp||[]).filter(e=>e.r==='vend').length,boss=hasRole('gerC');if(!nv&&!boss)return [];if(!S.req.length&&!S.cofs.some(f=>!f.gc&&!f.bid))return [];const out=['🤝 Reporte de ventas:'];let acc=0,rej=0,no=0;const cap=nv?nv*4:99;
+ for(const r of [...S.req].slice(0,cap)){const k=iaPick(r,S.pol);const before=S.ord.length;answer(r.id,k);if(k<0)no++;else if(S.ord.length>before)acc++;else rej++}
+ out.push(`🤝 Atendió a ${acc+rej+no} cliente${acc+rej+no===1?'':'s'}: ${acc} ${acc===1?'aceptó':'aceptaron'}${rej?`, ${rej} se ${rej===1?'fue':'fueron'}`:''}${no?`, ${no} sin tomar por falta de tiempo`:''}`);
+ if(boss)for(const f of S.cofs)if(!f.gc&&!f.bid){f.gc=1;const tight=f.N*f.unitH>capLeft(f.plazo)*.8;const p=clamp(.42+(S.rep-50)/150,.08,.8)+.1;if(Math.random()<p){if(tight)f.plazo+=3;else f.monto=Math.round(f.monto*1.08/50)*50;f.asks++;out.push(`📜 Negoció con ${f.emp}: ${tight?'+3 días de plazo':'+8% de precio'}`)}else{f.pat--;out.push(`📜 Intentó negociar con ${f.emp}, pero no aceptaron`)}}
+ return out}
+
+function campaign(){if(!hasRole('mkt'))return;const c=800;if(S.cash<c)return toast('No te alcanza para la campaña.');if((S.camp||0)>S.day)return toast('Ya tienes una campaña activa.');money(-c);S.camp=S.day+7;log(`📣 Lanzaste una campaña en redes (${fmt(c)}): +3 clientes al día por 7 días.`);SFX.win();toast('📣 ¡Campaña lanzada!');save();render()}
+// ---------- IA de apoyo ----------
+function iaQuoteAll(){if(!S.req.length)return toast('No hay clientes esperando.');BATCH=true;let acc=0,rej=0,no=0;for(const r of [...S.req]){const k=iaPick(r,'auto');const b=S.ord.length;answer(r.id,k);if(k<0)no++;else if(S.ord.length>b)acc++;else rej++}BATCH=false;save();render();
+ SFX.coin();toast(`🤖 Cotizado: ${acc} aceptaron, ${rej} se fueron${no?`, ${no} no los tomé (no te alcanza el tiempo)`:''}`)}
+function iaCutAll(){const team=teamWorkers().some(e=>canDo(e,'cortar')&&e.hrs>=cutT());BATCH=true;const r=autoCutAll(team?'team':'owner',false);BATCH=false;save();render();toast(r.length?`🤖 ${r.join(' · ')}`:'🤖 No hay nada que cortar, falta vidrio o no hay horas.')}
+function iaPlan(){BATCH=true;const lines=[...teamWork(false)];let n=0,guard=0;
+ for(const o of [...S.ord].sort((a,b)=>a.due-b.due)){while(guard++<80){const s=curStep(o);if(!s||s.k==='cortar'||(s.k==='fabrica'&&!o.fabNow)||stepNeed(o,s).length||(s.k==='medir'&&!has('laser')))break;if(S.hrs+1e-9<stepHours(o,s))break;doStep(o.id,'auto');if(!s.done)break;n++}}
+ if(n)lines.push(`⚡ Tú hiciste ${n} paso${n>1?'s':''} rápido`);lines.push(...autoCutAll('owner',false),...deliverReady());BATCH=false;save();render();
+ const left=[];for(const o of S.ord){const s=curStep(o);if(s&&s.k==='medir'&&!has('laser'))left.push(`📏 medir ${o.n}${o.unit?' #'+o.unit:''}`)}
+ iaSay('organiza',`Listo, así quedó el día:<br>• ${lines.length?lines.join('<br>• '):'No había nada que el equipo pudiera hacer.'}<br>Te quedan ${h1(S.hrs)}.${left.length?`<br>Te toca a ti (o a un instalador): ${left.slice(0,3).join(', ')}.`:''}`)}
+function forecast(){const days=DPM-dom();let por=0;for(const o of S.ord)if(!o.cid&&o.due<=S.day+days)por+=o.price-o.paid;for(const con of S.cons)if(con.st==='activo'){const hv=con.monto*(1-con.ant-con.ret)/con.hit;for(const h of con.hitos)if(!h.paid&&h.due<=S.day+days)por+=hv}
+ const c=costsTot();return{days,por:Math.round(por),c,proj:Math.round(S.cash+por-c)}}
+function atRisk(){return S.ord.filter(o=>{const left=o.steps.filter(s=>!s.done).reduce((a,s)=>a+(s.k==='cortar'?o.pcs.filter(p=>!p.cut).length*cutT():s.k==='fabrica'?0:s.h),0);return o.due-S.day<=1&&left>0||o.due<S.day})}
+function morningBrief(){const f=forecast(),risk=atRisk(),lines=[];
+ if(S.report&&S.report.length>1)lines.push(...S.report.map(x=>x.replace(/^(🧑‍💼|💼) Reporte.*$/,'<b>$&</b>')));
+ if(S.req.length)lines.push(`🔔 ${S.req.length} cliente${S.req.length>1?'s':''} esperando${hasRole('gerC')?'':' — puedo cotizarlos por ti'}.`);
+ if(risk.length)lines.push(`⚠️ ${risk.length} trabajo${risk.length>1?'s':''} vence${risk.length>1?'n':''} hoy o ya va atrasado: ${risk.slice(0,3).map(o=>`${o.ic} ${o.n}${o.unit?' #'+o.unit:''}`).join(', ')}.`);
+ lines.push(f.proj>=0?`💰 Proyección al fin de mes (en ${f.days} d): te quedarían ≈${fmt(f.proj)} después de pagar ${fmt(f.c)}.`:`🔴 Proyección: al fin de mes te faltarían ≈${fmt(-f.proj)} para pagar ${fmt(f.c)}. Consigue trabajos rápidos o pide prestado.`);
+ if((S.idleY||0)>=4&&!hasRole('gerT'))lines.push(`😴 Ayer tu equipo tuvo ${Math.round(S.idleY)} h sin trabajo. Encárgales tareas o contrata un gerente general.`);
+ const noGlass=Object.keys(GL).filter(g=>piecesFor(g).length&&S.stock[g]<1&&!S.ret.some(r=>r.g===g));if(noGlass.length)lines.push(`🟦 Te falta vidrio: ${noGlass.map(g=>GL[g].n).join(', ')}.`);
+ const top=Object.entries(S.wk||{}).sort((a,b)=>b[1]-a[1])[0];if(top&&top[1]>=12){const role={cortar:'cortador',pulir:'pulidor',instalar:'instalador',medir:'instalador',armar:'ayudante',taladrar:'pulidor'}[top[0]];if(role)lines.push(`👷 Llevas ${Math.round(top[1])} h ${STEP[top[0]][1].toLowerCase()}. Un ${role} te liberaría ese tiempo.`)}
+ showModal({title:`☀️ Buenos días · ${DIAS[(S.day-1)%7]} ${dom()}`,html:`<div class="brief">${lines.map(l=>`<p>${l}</p>`).join('')}</div><p class="mut" style="margin-top:6px">🤖 Resumen de tu asistente. Lo puedes apagar en la pestaña IA.</p>`,
+  buttons:[...(S.req.length?[['🤖 Cotizar todo',iaQuoteAll,'ai']]:[]),['🗓️ Organizar el día',iaPlan,S.req.length?'sec':'ai'],['Cerrar',null]]})}
+function iaTeamAnswer(){const w=Object.entries(S.wk||{}).sort((a,b)=>b[1]-a[1]),team=S.emp||[];const tips=[];
+ if(w.length){tips.push(`Tu tiempo se va en: ${w.slice(0,3).map(([k,v])=>`${STEP[k][1].toLowerCase()} ${Math.round(v)} h`).join(', ')}.`);const role={cortar:'cort',pulir:'puli',instalar:'inst',medir:'inst',armar:'ayud',taladrar:'puli',esmerilar:'puli'}[w[0][0]];if(role&&!hasRole(role))tips.push(`Te conviene un <b>${ROLES[role].n.toLowerCase()}</b> (≈${fmt(ROLES[role].base)} al mes).`)}
+ if(teamWorkers().length>=2&&!hasRole('gerT'))tips.push('Con 2 o más trabajadores, un <b>gerente general</b> evita que se queden sin hacer nada y entrega por ti.');
+ if(S.req.length>=4&&!hasRole('vend'))tips.push('Llegan muchos clientes: un <b>vendedor</b> los atiende cada mañana con tu política de precios.');
+ if(!hasRole('bod')&&S.tot.sheets>=15)tips.push('Ya compras bastante vidrio: un <b>bodeguero</b> te consigue 10% de descuento y no te quedas sin material.');
+ if(!hasRole('cont')&&avgIn()>40000)tips.push('Con tus ventas, un <b>contador</b> se paga solo recuperando el IVA de tus materiales.');
+ if(!hasRole('mkt')&&teamWorkers().length>=3)tips.push('Tienes gente con horas libres: alguien de <b>marketing</b> te trae más clientes.');
+ if(!team.length)tips.push('Aún trabajas solo. Empieza con un ayudante o un cortador: son los más baratos y te liberan horas.');
+ const c=(S.cands||[]).slice().sort((a,b)=>b.sk-a.sk)[0];if(c)tips.push(`Entre los candidatos, el mejor es ${c.av} ${c.n} (${ROLES[c.r].n}, ${'⭐'.repeat(c.sk)}).`);
+ return tips.join(' ')||'Tu equipo se ve completo y organizado. Si te sobra trabajo, contrata otro cortador o instalador; si sobra gente, no reemplaces al próximo que se vaya.'}
+function iaMarginAnswer(){const t=S.tot,r=[];if(t.comp)r.push(`${t.comp} cliente${t.comp>1?'s':''} se quej${t.comp>1?'aron':'ó'} por mala calidad (te descontaron 15%)`);if(t.pen)r.push(`pagaste ${fmt(t.pen)} en descuentos y multas por atraso`);if(t.rej)r.push(`te rechazaron ${t.rej} unidad${t.rej>1?'es':''} de contratos`);if(t.nofit)r.push(`${t.nofit} medida${t.nofit>1?'s':''} no cupieron (cortaste dos veces)`);if(t.broken)r.push(`se quebraron ${t.broken} piezas`);
+ const sal=(S.emp||[]).reduce((a,e)=>a+e.sal,0);if(sal>avgIn()*.5&&avgIn())r.push(`los sueldos (${fmt(sal)}) se comen más de la mitad de lo que entra`);
+ return r.length?`Lo que más te quita dinero: ${r.join('; ')}. ${t.comp||t.rej?'Sube la calidad: haz tú los pasos o contrata gente con más estrellas.':''}${t.pen?' Acepta menos trabajos o entrega antes.':''}`:'Vas bien: no veo pérdidas grandes. Para ganar más, cobra “Alto” cuando tengas mucha demanda y busca contratos.'}

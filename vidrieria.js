@@ -43,13 +43,22 @@ const CT={
  edif:{n:'Ventanas en 2º y 3er piso',who:'edif',ic:'🏙️',t:'vent',N:[14,24],hit:3,rep:65,need:['andamio'],alto:1},
  lic:{n:'Ventanas para escuela pública',who:'muni',ic:'🏛️',t:'vent',N:[16,26],hit:3,rep:40,bid:1}};
 
+// Prestamistas (ficticios): banco barato con requisitos, cooperativa intermedia y prestamista caro sin requisitos
+const LENDERS={
+ banco:{n:'Banco del País · Crédito PYME',ic:'🏦',tasa:.18,plazos:[6,12,24],req:()=>S.rep>=55&&mon()>=2,reqTxt:'Reputación 55 y 1 mes de historial',max:()=>Math.max(15000,Math.round(avgIn()*1.5/1000)*1000),ratio:.4},
+ coop:{n:'Cooperativa El Progreso',ic:'🤝',tasa:.26,plazos:[6,12],req:()=>S.rep>=40,reqTxt:'Reputación 40',max:()=>Math.max(10000,Math.round(avgIn()*.8/1000)*1000),ratio:.5},
+ presta:{n:'Don Chepe · Préstamos al instante',ic:'💸',tasa:1.2,plazos:[3],req:()=>true,reqTxt:'Sin requisitos',max:()=>8000,ratio:9}};
+const mRate=k=>LENDERS[k].tasa/12;
+const cuotaOf=(P,r,n)=>Math.round(P*r/(1-Math.pow(1+r,-n)));
+const avgIn=()=>{const h=(S.hist||[]).slice(-3);return h.length?h.reduce((a,b)=>a+b,0)/h.length:0};
+const debt=()=>(S.loans||[]).reduce((a,l)=>a+l.bal,0);
 let S=null,tab='ped',cut=null,cutSrc=null,sel=null,chat=[];
 const mon=()=>Math.floor((S.day-1)/DPM)+1,dom=()=>(S.day-1)%DPM+1,pf=()=>Math.pow(1.03,mon()-1);
 const staffH=()=>Object.keys(STAFF).reduce((a,k)=>a+(S.staff[k]?STAFF[k].h:0),0);
 const hrsMax=()=>9+staffH();
 const RENT0=6000,RENTG=1.3;
 const rent=m=>Math.round(RENT0*Math.pow(RENTG,(m||mon())-1)/10)*10;
-const monthCosts=()=>{const c=[['Renta del local',rent()],['Luz, agua e internet',700]];for(const k in STAFF)if(S.staff[k])c.push([`Sueldo: ${STAFF[k].n}`,STAFF[k].mes]);for(const k in TOOLS)if(S.tools[k]&&TOOLS[k].mes)c.push([k==='ia'?'Suscripción Asistente IA':'Gasolina del pickup',TOOLS[k].mes]);return c};
+const monthCosts=()=>{const c=[['Renta del local',rent()],['Luz, agua e internet',700]];for(const k in STAFF)if(S.staff[k])c.push([`Sueldo: ${STAFF[k].n}`,STAFF[k].mes]);for(const k in TOOLS)if(S.tools[k]&&TOOLS[k].mes)c.push([k==='ia'?'Suscripción Asistente IA':'Gasolina del pickup',TOOLS[k].mes]);for(const l of S.loans||[])if(l.start<mon())c.push([`Cuota: ${LENDERS[l.k].n.split(' ·')[0]}`,l.cuota]);return c};
 const costsTot=()=>monthCosts().reduce((a,c)=>a+c[1],0);
 const cutT=()=>S.tools.mesa?.17:.25;
 const h1=n=>(Math.round(n*100)/100).toString().replace('.',',')+' h';
@@ -60,7 +69,7 @@ const save=()=>{if(S)Store.set(SAVE,S)};
 function log(t){S.log.unshift({d:S.day,t});if(S.log.length>80)S.log.length=80}
 function money(v,why){S.cash+=v;if(v>=0)S.ms.in+=v;else S.ms.out+=-v}
 
-function newGame(name){S={v:2,name:name||'La Transparencia',day:1,cash:4000,rep:45,hrs:9,stock:{claro4:1,claro6:1,bronce:0,espejo:1},ret:[],req:[],ord:[],cons:[],cofs:[],bids:[],tools:{},staff:{},ms:{in:0,out:0},tot:{gan:0,done:0,late:0,broken:0,cuts:0,q:0,qn:0,sheets:0,nofit:0},log:[],seq:1,tut:0};genRequests();genOffers(true);save()}
+function newGame(name){S={v:2,name:name||'La Transparencia',day:1,cash:4000,rep:45,hrs:9,stock:{claro4:1,claro6:1,bronce:0,espejo:1},ret:[],req:[],ord:[],cons:[],cofs:[],bids:[],tools:{},staff:{},ms:{in:0,out:0},tot:{gan:0,done:0,late:0,broken:0,cuts:0,q:0,qn:0,sheets:0,nofit:0},log:[],seq:1,tut:0,loans:[],hist:[]};genRequests();genOffers(true);save()}
 
 // ---------- pedidos: armado y precio ----------
 function piecesOf(t,W,H,o){const P=(w,h)=>({w:Math.round(w),h:Math.round(h),cut:false});
@@ -256,7 +265,7 @@ function iaPlan(){let did=[];const ordered=[...S.ord].sort((a,b)=>a.due-b.due);l
  for(const o of ordered){while(guard++<60){const s=curStep(o);if(!s||s.k==='cortar'||s.k==='fabrica'||stepNeed(o,s).length||(s.k==='medir'&&!has('laser')))break;let h=s.h;if(s.k==='pulir'&&has('angular'))h/=2;if(s.k==='medir'&&has('laser'))h=.25;if(S.hrs+1e-9<h)break;doStep(o.id,'auto');if(!s.done)break;did.push(`${STEP[s.k][0]} ${STEP[s.k][1]} · ${o.n}${o.unit?` #${o.unit}`:''}`)}}
  save();render();const cutP=Object.keys(GL).filter(g=>piecesFor(g).length);
  iaSay('organiza',`Listo. Con tu equipo hice ${did.length} tarea${did.length===1?'':'s'}:${did.length?'<br>• '+did.slice(0,10).join('<br>• ')+(did.length>10?`<br>…y ${did.length-10} más`:''):' ninguna (falta cortar o no hay horas)'}.<br>Te quedan ${h1(S.hrs)}.${cutP.length?` Faltan piezas por cortar en ${cutP.map(g=>GL[g].n).join(', ')}: ve al Taller y toca “🤖 Acomodar”.`:''}`)}
-const IAQ=[['hoy','¿Qué hago hoy?'],['renta','¿Me alcanza para la renta?'],['herr','¿Qué herramienta compro?'],['mes','¿Cómo voy este mes?'],['con','¿Qué contrato me conviene?'],['corte','¿Cómo aprovecho mis retazos?']];
+const IAQ=[['hoy','¿Qué hago hoy?'],['renta','¿Me alcanza para la renta?'],['herr','¿Qué herramienta compro?'],['mes','¿Cómo voy este mes?'],['con','¿Qué contrato me conviene?'],['corte','¿Cómo aprovecho mis retazos?'],['prest','¿Me conviene un préstamo?']];
 function iaAnswer(k){const c=costsTot(),days=DPM-dom();
  if(k==='hoy'){const urg=[...S.ord].filter(o=>!o.cid||o.due-S.day<=2).sort((a,b)=>a.due-b.due).slice(0,4);return `Hoy tienes ${h1(S.hrs)}. ${S.req.length?`Primero atiende a ${S.req.length} cliente${S.req.length>1?'s':''} (te digo el mejor precio en cada uno). `:''}${urg.length?'Lo más urgente:<br>'+urg.map(o=>`• ${o.ic} ${o.n}${o.unit?' #'+o.unit:''} (${o.cid?'contrato':esc(o.cl)}): entrega ${o.due-S.day<=0?'¡hoy o atrasado!':`en ${o.due-S.day} días`}, sigue: ${curStep(o)?STEP[curStep(o).k][1]:'entregar'}`).join('<br>'):'No tienes trabajos pendientes.'}<br>Si quieres, toca “Organiza mi día” y pongo al equipo a trabajar.`}
  if(k==='renta'){let por=0;for(const o of S.ord)if(!o.cid&&o.due<=S.day+days)por+=o.price-o.paid;for(const con of S.cons)if(con.st==='activo'){const hv=con.monto*(1-con.ant-con.ret)/con.hit;for(const h of con.hitos)if(!h.paid&&h.due<=S.day+days)por+=hv}
@@ -268,8 +277,12 @@ function iaAnswer(k){const c=costsTot(),days=DPM-dom();
  if(k==='con'){if(!S.cofs.length)return 'No hay ofertas de contrato ahora. Llegan cada pocos días; con más reputación llegan mejores.';return S.cofs.map(f=>{const r=missing(f.need);return `• ${f.ic} <b>${esc(f.emp)}</b>: ${f.N} u. por ${fmt(f.monto)} en ${f.plazo} días. ${r.length?`Te falta ${r.map(t=>TOOLS[t].n).join(', ')}.`:f.N*f.unitH>hrsMax()*f.plazo*.8?'Muy apretado de tiempo: pide +3 días.':'✅ Te conviene.'}`}).join('<br>')}
  if(k==='corte'){const out=[];for(const r of S.ret){const fit=Object.keys(GL).flatMap(g=>g===r.g?piecesFor(g):[]).filter(z=>(z.p.w<=r.w&&z.p.h<=r.h)||(z.p.h<=r.w&&z.p.w<=r.h));if(fit.length)out.push(`Retazo ${GL[r.g].n} ${r.w}×${r.h} → sirve para ${fit.slice(0,3).map(z=>`${z.o.ic} ${z.p.w}×${z.p.h}`).join(', ')}`)}
   return out.length?'Usa primero tus retazos:<br>• '+out.join('<br>• '):'Ahora no hay piezas que quepan en tus retazos. Consejo: junta varias piezas en una lámina, en filas y desde una esquina, para que el sobrante quede en un solo retazo grande.'}
+ if(k==='prest'){const ls=S.loans||[],cu=ls.reduce((a,l)=>a+l.cuota,0),inc=avgIn();const lock=S.cofs.flatMap(f=>missing(f.need)).filter((v,i,a)=>a.indexOf(v)===i);
+  return `${ls.length?`Ya debes ${fmt(debt())} y pagas ${fmt(cu)} de cuotas al mes${inc?` (${Math.round(cu/inc*100)}% de lo que te entra)`:''}. `:'No tienes deudas. '}${inc?`Te entran ≈${fmt(inc)} al mes. `:'Todavía no tienes historial: el banco no te presta hasta el mes 2. '}`+
+  `Un préstamo conviene si lo usas para algo que te deja más de lo que cuesta: ${lock.length?`por ejemplo <b>${TOOLS[lock[0]].n}</b> (${fmt(TOOLS[lock[0]].c)}), que te abre contratos que hoy no puedes firmar.`:'una herramienta que te abra trabajos nuevos o te ahorre horas.'} `+
+  `Evita a Don Chepe salvo emergencia: 10% al mes es carísimo. ${LENDERS.banco.req()?'El banco (18% al año) es tu mejor opción.':'La cooperativa (26% al año) es la mejor opción que tienes ahora.'}`}
  return ''}
-function iaRoute(t){t=t.toLowerCase();if(/renta|alcanza|pagar|dinero|efectivo/.test(t))return 'renta';if(/herramienta|comprar|compro|invertir/.test(t))return 'herr';if(/contrato|licitaci/.test(t))return 'con';if(/retazo|cortar|corte|vidrio/.test(t))return 'corte';if(/mes|voy|gan/.test(t))return 'mes';if(/hoy|hacer|hago|plan|día|dia/.test(t))return 'hoy';return null}
+function iaRoute(t){if(/pr[eé]stamo|banco|deuda|cr[eé]dito|cooperativa/i.test(t))return 'prest';t=t.toLowerCase();if(/renta|alcanza|pagar|dinero|efectivo/.test(t))return 'renta';if(/herramienta|comprar|compro|invertir/.test(t))return 'herr';if(/contrato|licitaci/.test(t))return 'con';if(/retazo|cortar|corte|vidrio/.test(t))return 'corte';if(/mes|voy|gan/.test(t))return 'mes';if(/hoy|hacer|hago|plan|día|dia/.test(t))return 'hoy';return null}
 function iaSay(k,text,q){chat.push({me:1,t:q||(IAQ.find(x=>x[0]===k)||[,'Organiza mi día'])[1]});chat.push({ai:1,t:'…'});tab='ia';render();setTimeout(()=>{chat[chat.length-1].t=text||iaAnswer(k);render();const el=$('chatend');el&&el.scrollIntoView({block:'end'})},550)}
 function iaAsk(){const v=($('iaq').value||'').trim();if(!v)return;const k=iaRoute(v);iaSay(k||'x',k?null:'Todavía no sé responder eso. Puedo ayudarte con: '+IAQ.map(x=>x[1]).join(' · '),v)}
 
@@ -283,13 +296,21 @@ function endDay(){const wasEnd=dom()===DPM;S.req=[];
  toast(`☀️ ${DIAS[(S.day-1)%7]}: ${S.req.length} cliente${S.req.length>1?'s':''} nuevo${S.req.length>1?'s':''}`)}
 function monthEnd(){const m=mon(),costs=monthCosts(),tot=costs.reduce((a,c)=>a+c[1],0);
  if(S.cash<tot){gameOver(m,tot);return false}
- money(-tot);const net=S.ms.in-S.ms.out;
+ money(-tot);const net=S.ms.in-S.ms.out;S.hist=S.hist||[];S.hist.push(S.ms.in);amortize(m);
  showModal({title:`📅 Fin del mes ${m}`,html:`${costs.map(c=>`<div class="kv"><span>${c[0]}</span><b class="neg">−${fmt(c[1])}</b></div>`).join('')}
   <div class="kv"><span>Entró en el mes</span><b class="pos">${fmt(S.ms.in)}</b></div><div class="kv"><span>Salió en el mes</span><b class="neg">${fmt(S.ms.out)}</b></div><div class="kv"><span><b>Resultado</b></span><b class="${net>=0?'pos':'neg'}">${fmt(net)}</b></div>
   <p class="mut" style="margin-top:10px">Sobreviviste ${m} mes${m>1?'es':''}. El próximo mes la renta sube a <b>${fmt(rent(m+1))}</b>.</p>`,buttons:[['Seguir',null]]});
  S.ms={in:0,out:0};SFX.win();confetti();return true}
+function amortize(m){for(const l of [...(S.loans||[])]){if(l.start>=m)continue;const r=mRate(l.k),int=Math.round(l.bal*r);l.bal=Math.max(0,Math.round(l.bal-(l.cuota-int)));l.left--;l.intPaid=(l.intPaid||0)+int;
+  if(l.left<=0||l.bal<=1){S.loans=S.loans.filter(x=>x!==l);log(`✅ Terminaste de pagar tu préstamo con ${LENDERS[l.k].n}. Pagaste ${fmt(l.intPaid)} de intereses.`);if(l.k!=='presta')S.rep=clamp(S.rep+2,0,100)}}}
+function takeLoan(k,P,n,sig){const L=LENDERS[k],r=mRate(k),c=cuotaOf(P,r,n);S.loans=S.loans||[];S.loans.push({id:S.seq++,k,P,bal:P,n,left:n,cuota:c,start:mon(),sig,intPaid:0});S.cash+=P;
+ log(`${L.ic} Préstamo de ${fmt(P)} con ${L.n}: ${n} cuotas de ${fmt(c)} (desde el fin del mes ${mon()+1}).`);SFX.coin();toast(`${L.ic} Te depositaron ${fmt(P)}`);save();render()}
+function payOff(id){const l=(S.loans||[]).find(x=>x.id===id);if(!l)return;if(S.cash<l.bal)return toast(`Necesitas ${fmt(l.bal)} para pagarlo todo.`);
+ confirmBox('¿Pagar todo el préstamo?',`Pagas ${fmt(l.bal)} y ya no tendrás cuotas con ${LENDERS[l.k].n}.`,()=>{money(-l.bal);S.loans=S.loans.filter(x=>x!==l);log(`✅ Pagaste por adelantado tu préstamo con ${LENDERS[l.k].n}.`);if(l.k!=='presta')S.rep=clamp(S.rep+2,0,100);SFX.win();save();render()})}
+function loanCheck(k,P,n){const L=LENDERS[k];if(!L.req())return `No cumples: ${L.reqTxt}.`;const used=(S.loans||[]).filter(l=>l.k===k).reduce((a,l)=>a+l.bal,0);if(P+used>L.max())return `El máximo con ${L.n.split(' ·')[0]} es ${fmt(L.max()-used)}.`;
+ const c=cuotaOf(P,mRate(k),n)+(S.loans||[]).reduce((a,l)=>a+l.cuota,0),inc=avgIn()||8000;if(k!=='presta'&&c>inc*L.ratio)return `No lo aprobaron: tus cuotas serían ${fmt(c)} al mes y eso pasa del ${Math.round(L.ratio*100)}% de lo que te entra (≈${fmt(inc)} al mes${avgIn()?'':', estimado para un taller nuevo'}).`;return null}
 function gameOver(m,tot){addRecord('vidrieria',{mes:m-1,gan:S.tot.gan,n:S.name},'gan');Store.del(SAVE);
- showModal({title:'🔒 Cerraste la vidriería',locked:true,html:`<p>Al final del mes ${m} tenías ${fmt(S.cash)} y debías pagar ${fmt(tot)} de renta, sueldos y servicios.</p>
+ showModal({title:'🔒 Cerraste la vidriería',locked:true,html:`<p>Al final del mes ${m} tenías ${fmt(S.cash)} y debías pagar ${fmt(tot)} de renta, sueldos, servicios y cuotas.</p>
   <div class="kv"><span>Meses completos</span><b>${m-1}</b></div><div class="kv"><span>Total cobrado</span><b>${fmt(S.tot.gan)}</b></div><div class="kv"><span>Trabajos entregados</span><b>${S.tot.done}</b></div><div class="kv"><span>Contratos cumplidos</span><b>${S.cons.filter(c=>c.st==='cerrado'||c.st==='garantia').length}</b></div><div class="kv"><span>Calidad promedio</span><b>${S.tot.qn?Math.round(S.tot.q/S.tot.qn):'—'}</b></div>
   <h4 style="margin-top:14px">🏆 Tus mejores vidrierías</h4>${getRecords('vidrieria').map((r,i)=>`<div class="kv"><span>${i+1}. ${esc(r.n||'')} · ${r.mes} meses</span><b>${fmt(r.gan)}</b></div>`).join('')}`,
   buttons:[['Jugar otra vez',()=>{S=null;render()}],['Menú de juegos',()=>location.href='index.html']]});SFX.bad();S=null}

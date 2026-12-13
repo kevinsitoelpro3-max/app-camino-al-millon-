@@ -139,8 +139,8 @@ function render(){const app=$('app');if(!S){app.innerHTML=startHTML();$('ft')&&$
   ${shopSVG()}
   <div class="row" style="margin-top:8px;padding-right:0"><div class="big">${fmt(S.cash)}</div><small>Fin de mes: ${fmt(costsTot())} · ${DPM-dom()} días</small></div>
   <div class="stats"><div>⏱️ Horas hoy<b>${h1(S.hrs)}</b><div class="bar"><i style="width:${hp}%"></i></div></div><div>⭐ Reputación<b>${Math.round(S.rep)}</b><div class="bar"><i style="width:${S.rep}%"></i></div></div><div>🛠️ Trabajos<b>${S.ord.filter(o=>!o.cid).length}</b><small>${S.cons.filter(c=>c.st==='activo').length} contrato${S.cons.filter(c=>c.st==='activo').length===1?'':'s'}</small></div></div></div>
-  <nav class="tabs">${[['ped',`📋 Pedidos${nreq?`<span class="badge">${nreq}</span>`:''}`],['con',`📜 Contratos${nof?`<span class="badge">${nof}</span>`:''}`],['tal','✂️ Taller'],['ia','🤖 IA'],['bod','📦 Bodega'],['his','📊 Historial']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${n}</button>`).join('')}</nav>`;
- h+={ped:vPed,con:vCon,tal:vTal,bod:vBod,his:vHis,ia:vIA}[tab]();
+  <nav class="tabs">${[['ped',`📋 Pedidos${nreq?`<span class="badge">${nreq}</span>`:''}`],['con',`📜 Contratos${nof?`<span class="badge">${nof}</span>`:''}`],['tal','✂️ Taller'],['ia','🤖 IA'],['bod','📦 Bodega'],['pre',`🏦 Préstamos${(S.loans||[]).length?`<span class="badge">${S.loans.length}</span>`:''}`],['his','📊 Historial']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${n}</button>`).join('')}</nav>`;
+ h+={ped:vPed,con:vCon,tal:vTal,bod:vBod,his:vHis,ia:vIA,pre:vPre}[tab]();
  app.innerHTML=h;const bd=$('board');if(bd)bd.addEventListener('click',boardTap);
  if(!$('ft')){const f=document.createElement('div');f.className='ft';f.id='ft';document.body.appendChild(f)}
  $('ft').innerHTML=`<div class="in"><button onclick="closeDay()">Cerrar el día ▶</button></div>`;
@@ -225,7 +225,24 @@ function vIA(){if(!has('ia'))return `<div class="card iacard"><h3>🤖 Asistente
   <div class="qs">${IAQ.map(([k,t])=>`<button class="sec" onclick="iaSay('${k}')">${t}</button>`).join('')}</div>
   <div class="btns"><button class="ai" onclick="iaPlan()">🗓️ Organiza mi día con el equipo</button></div>
   <div class="ask"><input id="iaq" placeholder="Escribe tu pregunta…" onkeydown="if(event.key==='Enter')iaAsk()"><button onclick="iaAsk()">➤</button></div></div>`}
-function vHis(){const q=S.tot.qn?Math.round(S.tot.q/S.tot.qn):0;return `<div class="card"><h3>📊 Tus números</h3><div class="kv"><span>Total cobrado</span><b>${fmt(S.tot.gan)}</b></div><div class="kv"><span>Trabajos entregados</span><b>${S.tot.done} (${S.tot.late} tarde)</b></div><div class="kv"><span>Calidad promedio</span><b>${q||'—'}</b></div><div class="kv"><span>Piezas cortadas / quebradas</span><b>${S.tot.cuts} / ${S.tot.broken}</b></div><div class="kv"><span>Medidas que no cupieron</span><b>${S.tot.nofit}</b></div><div class="kv"><span>Láminas usadas</span><b>${S.tot.sheets}</b></div></div>
+function vPre(){const ls=S.loans||[],cu=ls.reduce((a,l)=>a+l.cuota,0);let h='';
+ if(ls.length)h+=`<div class="card"><h3>📋 Tus préstamos</h3>${ls.map(l=>{const L=LENDERS[l.k];return `<div class="req"><div class="rq"><div class="cic">${L.ic}</div><div><h3>${L.n}</h3><div class="mut">Prestaron ${fmt(l.P)} · ${l.n} cuotas de ${fmt(l.cuota)}</div></div></div>
+  <div class="kv"><span>Saldo por pagar</span><b class="neg">${fmt(l.bal)}</b></div><div class="kv"><span>Cuotas que faltan</span><b>${l.left} de ${l.n}</b></div>${l.start>=mon()?'<span class="chip gold">La primera cuota se cobra el próximo mes</span>':''}<div class="meter"><i style="width:${(1-l.bal/l.P)*100}%"></i></div>
+  <div class="btns"><button class="sec" onclick="payOff(${l.id})">Pagar todo (${fmt(l.bal)})</button></div></div>`}).join('')}<div class="kv"><span><b>Cuotas al mes</b></span><b>${fmt(cu)}</b></div></div>`;
+ h+=`<div class="card"><h3>🏦 Pedir prestado</h3><p class="mut">Las cuotas se pagan el último día de cada mes junto con la renta. Si ese día no te alcanza, la vidriería cierra. Tus ingresos de los últimos meses: <b>${avgIn()?fmt(avgIn())+' al mes':'todavía sin historial'}</b>.</p>
+  ${Object.entries(LENDERS).map(([k,L])=>{const ok=L.req();return `<div class="req"><div class="rq"><div class="cic">${L.ic}</div><div><h3>${L.n}</h3><div class="mut">${k==='presta'?'10% de interés al mes':`${Math.round(L.tasa*100)}% de interés al año`} · plazos de ${L.plazos.join(', ')} meses · hasta ${fmt(L.max())}</div>
+  <span class="chip ${ok?'ok':'warn'}">${ok?'✓':'🔒'} ${L.reqTxt}</span></div></div><div class="btns"><button class="${k==='presta'?'warn':''}" ${ok?'':'disabled'} onclick="loanForm('${k}')">Solicitar</button></div></div>`}).join('')}</div>`;
+ if(has('ia'))h+=`<div class="ia">${iaAnswer('prest')}</div>`;
+ return h}
+function loanForm(k){const L=LENDERS[k],st={P:Math.min(L.max(),Math.max(1000,Math.round(L.max()/2/500)*500)),n:L.plazos[Math.min(1,L.plazos.length-1)]};
+ showModal({title:`${L.ic} ${L.n}`,html:()=>{const r=mRate(k),c=cuotaOf(st.P,r,st.n),tot=c*st.n,err=loanCheck(k,st.P,st.n);return `<label class="mut">¿Cuánto necesitas? (máx. ${fmt(L.max())})</label><input id="lnP" type="number" inputmode="numeric" value="${st.P}" min="500" step="500">
+  <div class="seg" style="margin-top:6px">${[.25,.5,1].map(f=>`<button class="sec" data-lp="${Math.round(L.max()*f/500)*500}">${f===1?'Todo':f*100+'%'}</button>`).join('')}</div>
+  <h4>Plazo</h4><div class="seg">${L.plazos.map(n=>`<button class="${st.n===n?'on':''}" data-ln="${n}">${n} meses</button>`).join('')}</div>
+  <div class="kv" style="margin-top:10px"><span>Cuota mensual</span><b>${fmt(c)}</b></div><div class="kv"><span>Pagas en total</span><b>${fmt(tot)}</b></div><div class="kv"><span>Intereses</span><b class="neg">${fmt(tot-st.P)}</b></div>
+  ${err?`<div class="hint">${err}</div>`:`<p class="mut">Te depositan hoy. La primera cuota se cobra al final del próximo mes.</p>`}`},
+  buttons:[['✍️ Firmar pagaré',()=>{const e=loanCheck(k,st.P,st.n);if(e)return toast(e);mgSign(sig=>takeLoan(k,st.P,st.n,sig))},'gold'],['Cancelar',null]],
+  onDraw:el=>{const inp=el.querySelector('#lnP');inp.onchange=()=>{st.P=clamp(Math.round((+inp.value||0)/100)*100,500,L.max());drawModal()};el.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>{st.P=Math.max(500,+b.dataset.lp);drawModal()});el.querySelectorAll('[data-ln]').forEach(b=>b.onclick=()=>{st.n=+b.dataset.ln;drawModal()});const g=el.querySelector('.gold');if(g&&loanCheck(k,st.P,st.n))g.disabled=true}})}
+function vHis(){const q=S.tot.qn?Math.round(S.tot.q/S.tot.qn):0;return `<div class="card"><h3>📊 Tus números</h3><div class="kv"><span>Total cobrado</span><b>${fmt(S.tot.gan)}</b></div><div class="kv"><span>Trabajos entregados</span><b>${S.tot.done} (${S.tot.late} tarde)</b></div><div class="kv"><span>Calidad promedio</span><b>${q||'—'}</b></div><div class="kv"><span>Piezas cortadas / quebradas</span><b>${S.tot.cuts} / ${S.tot.broken}</b></div><div class="kv"><span>Medidas que no cupieron</span><b>${S.tot.nofit}</b></div><div class="kv"><span>Láminas usadas</span><b>${S.tot.sheets}</b></div><div class="kv"><span>Deuda actual</span><b>${fmt(debt())}</b></div></div>
  <div class="card"><h3>📜 Lo que ha pasado</h3>${S.log.length?S.log.map(l=>`<div class="kv" style="display:block"><span class="mut" style="font-size:12px">Mes ${Math.floor((l.d-1)/DPM)+1} · día ${(l.d-1)%DPM+1}</span><div>${l.t}</div></div>`).join(''):'<p class="mut">Aún nada.</p>'}</div>`}
 function startHTML(){const rec=getRecords('vidrieria');return `<div class="start"><a class="back" href="index.html">← Oficios</a><br><span class="chip ok">🪟 Oficio: vidriero</span><h1>Vidriería</h1>
  <p class="mut">Tienes un taller con lo básico: cortavidrio, cinta métrica, piedra de pulir y silicón. Q4,000 y la renta que pagar cada mes. Mide, corta, pule, perfora, instala, firma contratos y compra herramientas para crecer. ¿Cuántos meses aguantas?</p>
@@ -237,7 +254,8 @@ function help(){showModal({title:'🪟 Cómo se juega',html:`<p><b>1. Cotiza.</b
  <p><b>3. Calidad.</b> Con calidad alta te dan propina y sube tu reputación; con calidad baja se quejan y te descuentan.</p>
  <p><b>4. Contratos.</b> Hoteles, colegios, oficinas y municipalidades ofrecen contratos grandes con anticipo, fases y multas. Puedes negociar y firmas con el dedo.</p>
  <p><b>5. Herramientas.</b> Cada una abre trabajos nuevos o te hace más rápido. El 🤖 Asistente IA te ayuda a cortar, cotizar y planear.</p>
- <p><b>6. Renta.</b> Cada mes tiene ${DPM} días. El último pagas renta, sueldos y servicios. Si no te alcanza, cierras.</p>`,buttons:[['¡Entendido!',null]]})}
+ <p><b>6. Préstamos.</b> Banco, cooperativa o prestamista: te dan efectivo hoy y pagas cuotas cada fin de mes. Úsalos para herramientas que te dejen más de lo que cuestan.</p>
+ <p><b>7. Renta.</b> Cada mes tiene ${DPM} días. El último pagas renta, sueldos y servicios. Si no te alcanza, cierras.</p>`,buttons:[['¡Entendido!',null]]})}
 function settings(){openSettings(S?[['❓ Cómo se juega',help],['🆕 Empezar de nuevo',()=>confirmBox('¿Empezar de nuevo?','Se pierde esta vidriería.',()=>{Store.del(SAVE);S=null;render()})]]:[['❓ Cómo se juega',help]])}
 function closeDay(){const pend=S.req.length;if(pend)confirmBox('¿Cerrar el día?',`Tienes ${pend} cliente${pend>1?'s':''} sin atender: se irán.`,endDay);else endDay()}
 

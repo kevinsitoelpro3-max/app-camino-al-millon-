@@ -95,16 +95,16 @@ function salesContracts(){const offers=S.cofs.filter(f=>!f.bid&&!f.gcDone);if(!o
  const ranked=offers.map(f=>({f,e:evalOffer(f)})).sort((a,b)=>b.e.prof-a.e.prof);const best=ranked[0];
  out.push(`🏆 La más rentable: ${best.f.ic} ${best.f.emp} (ganancia ≈${fmt(best.e.prof)}, ${fmt(best.e.ph)}/h)`);
  for(const{f}of ranked){if(!S.cofs.includes(f))continue;f.gcDone=1;f.gc=1;let e=evalOffer(f);const said=[];
-  if(e.miss.length){out.push(`📜 ${f.emp}: no se puede firmar todavía. Falta: ${e.miss.join(', ')}.`);continue}
+  if(e.miss.length){f.rec={ok:false,txt:`🔒 Todavía no se puede firmar. Falta: ${e.miss.join(', ')}`,neg:''};out.push(`📜 ${f.emp}: no se puede firmar todavía. Falta: ${e.miss.join(', ')}.`);continue}
   // negocia lo que más hace falta, hasta 3 veces mientras haya paciencia
   for(let t=0;t<3&&f.pat>0;t++){const k=!e.fits?'plazo':(f.ant<.5&&e.needCash>S.cash*.5)?'ant':(e.ph<LABOR*1.1)?'precio':null;if(!k)break;const ok=negotiateQuiet(f,k);said.push(`${ok?'✅':'❌'} ${ASK[k]}`);
    if(f.pat<=0){S.cofs=S.cofs.filter(x=>x!==f);break}e=evalOffer(f)}
   const neg=said.length?` Negoció: ${said.join(', ')}.`:'';
   if(!S.cofs.includes(f)){out.push(`😤 ${f.emp}:${neg} Se molestaron y se fueron con otra vidriería.`);continue}
-  if(!S.autoSign&&S.autoSign!==undefined){out.push(`📝 ${f.emp}:${neg} Te lo deja listo para que tú firmes.`);continue}
-  if(!e.fits){out.push(`⏳ ${f.emp}:${neg} No lo firmó: son ${Math.round(e.hours)} h y al equipo solo le caben ≈${Math.max(0,Math.round(e.cap*.85))} h en ${f.plazo} días. Contrata más gente para tomarlo.`);continue}
-  if(e.prof<=0||e.ph<LABOR*.7){out.push(`👎 ${f.emp}:${neg} No le conviene: dejaría ≈${fmt(e.ph)}/h. Lo dejó pasar.`);continue}
-  f.byBoss=1;f.sig='M8 28 C20 6 30 34 44 14 S70 30 92 12';startContract(f,f.monto);out.push(`✍️ ${f.emp}:${neg} ¡Firmó! ${f.N} unidades por ${fmt(f.monto)} (≈${fmt(e.prof)} de ganancia, anticipo ${Math.round(f.ant*100)}%).`)}
+  const why=!e.fits?`son ${Math.round(e.hours)} h y al equipo solo le caben ≈${Math.max(0,Math.round(e.cap*.85))} h en ${f.plazo} días`:(e.prof<=0||e.ph<LABOR*.7)?`dejaría solo ≈${fmt(e.ph)}/h`:'';
+  f.rec={ok:!why,prof:e.prof,ph:e.ph,txt:why?(!e.fits?`⏳ No alcanza el tiempo: ${why}`:`👎 No conviene: ${why}`):`👍 Conviene: ganancia ≈${fmt(e.prof)} (${fmt(e.ph)}/h)`,neg:said.join(', ')};
+  if(S.autoSign===true&&!why){f.byBoss=1;f.sig='M8 28 C20 6 30 34 44 14 S70 30 92 12';startContract(f,f.monto);out.push(`✍️ ${f.emp}:${neg} ¡Firmó! ${f.N} unidades por ${fmt(f.monto)} (≈${fmt(e.prof)} de ganancia, anticipo ${Math.round(f.ant*100)}%).`);continue}
+  out.push(`📝 ${f.emp}:${neg} Te lo deja listo para que tú lo firmes. ${f.rec.txt}.`)}
  return out}
 // ---------- IA de apoyo ----------
 function iaQuoteAll(){if(!S.req.length)return toast('No hay clientes esperando.');BATCH=true;let acc=0,rej=0,no=0;for(const r of [...S.req]){const k=iaPick(r,'auto');const b=S.ord.length;answer(r.id,k);if(k<0)no++;else if(S.ord.length>b)acc++;else rej++}BATCH=false;save();render();

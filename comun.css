@@ -61,4 +61,8 @@ a{color:inherit}
 /* Nunca deslizar toda la pantalla de lado (overflow-x:clip no existe en Android viejos) */
 html,body{overflow-x:hidden;max-width:100%}
 .chip{white-space:normal;max-width:100%;overflow-wrap:anywhere}
-.kv b{min-width:0;overflow-wrap:anywhere}
+/* Etiqueta y valor: si no caben en una fila, el valor baja a una segunda fila (a la derecha) */
+.kv{flex-wrap:wrap;column-gap:10px;row-gap:2px;align-items:baseline}
+.kv>span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.kv>b{flex:0 1 auto;margin-left:auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:right}
+.card,.md,.wrap{max-width:100%}.card{overflow-wrap:anywhere}

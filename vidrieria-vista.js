@@ -315,4 +315,4 @@ function help(){showModal({title:'🪟 Cómo se juega',html:`<p><b>1. Cotiza.</b
 function settings(){openSettings(S?[['❓ Cómo se juega',help],['🆕 Empezar de nuevo',()=>confirmBox('¿Empezar de nuevo?','Se pierde esta vidriería.',()=>{Store.del(SAVE);S=null;render()})]]:[['❓ Cómo se juega',help]])}
 function closeDay(){const pend=S.req.length;if(pend)confirmBox('¿Cerrar el día?',`Tienes ${pend} cliente${pend>1?'s':''} sin atender: se irán.`,endDay);else endDay()}
 
-S=Store.get(SAVE,null);if(S&&S.v!==2)S=null;S=migrateVid(S);render();
+S=Store.get(SAVE,null);if(S&&S.v!==2)S=null;try{S=migrateVid(S);render();window.__vidOk=true;if(S)Store.set(SAVE+'_bak',S)}catch(err){console.error(err);__vidFail('Tu partida no se pudo abrir ('+err.message+').')}

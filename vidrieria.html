@@ -72,13 +72,21 @@ button.ai{background:linear-gradient(135deg,#7b5cff,#2a7fa8);color:#fff}
 .v3help{position:absolute;right:10px;top:calc(56px + env(safe-area-inset-top));color:#fff;font-size:11px;opacity:.7;background:rgba(0,0,0,.35);padding:3px 8px;border-radius:99px}
 .vacbox{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0 6px}
 .credsc{display:flex;align-items:baseline;gap:10px}.credsc b{font-size:34px;font-weight:800}.credsc span{font-weight:700}
+.loading{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:20px}.spin{width:42px;height:42px;border-radius:50%;border:4px solid var(--line);border-top-color:#2a7fa8;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .rep p{margin:4px 0;font-size:14px}.rep h4{margin:10px 0 4px}.brief p{margin:6px 0;font-size:14.5px}
 .fc{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}.fc h4{margin:0 0 6px}
 .fb{display:grid;grid-template-columns:90px 1fr 80px;gap:8px;align-items:center;font-size:13px;margin:4px 0}.fb i{display:block;height:10px;border-radius:5px}.fb b{text-align:right}
 </style>
 </head>
 <body>
-<div class="wrap" id="app"></div>
+<div class="wrap" id="app"><div class="loading"><div class="spin"></div><p>Abriendo tu vidriería…</p></div></div>
+<script>
+// Si el juego no termina de abrir (internet lento o un error), muestra cómo seguir en vez de dejar la pantalla vacía.
+window.__vidOk=false;
+function __vidFail(msg){if(window.__vidOk)return;var a=document.getElementById('app');if(!a)return;a.innerHTML='<div class="loading"><p style="font-size:40px;margin:0">😕</p><p><b>La vidriería no terminó de abrir.</b></p><p class="mut">'+(msg||'Puede ser el internet lento.')+' Tu partida está guardada.</p><button onclick="location.reload()" style="width:100%;min-height:50px;margin-top:8px">🔄 Reintentar</button><button class="sec" onclick="(window.forceUpdate||function(){location.reload()})()" style="width:100%;min-height:46px;margin-top:8px">Buscar actualización</button><a class="back" href="index.html" style="display:block;text-align:center;margin-top:14px">← Volver al menú</a></div>'}
+addEventListener('error',function(e){if(!window.__vidOk)__vidFail('Ocurrió un error al cargar ('+(e.message||'desconocido')+').')});
+setTimeout(function(){__vidFail('Está tardando demasiado.')},15000);
+</script>
 <div class="toast" id="toast"></div>
 <script src="comun.js"></script>
 <script src="vidrieria.js"></script>

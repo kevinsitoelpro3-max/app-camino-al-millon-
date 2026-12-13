@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vidriería · Camino al Millón</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f5d45">
+<link rel="icon" href="icon-192.png">
+<script>(function(){var t='dark';try{t=localStorage.getItem('camino_theme')||'dark'}catch(e){}if(t!=='auto')document.documentElement.dataset.theme=t})()</script>
+<link rel="preload" href="fonts/Figtree-0.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="comun.css">
+<style>
+.hd{background:radial-gradient(420px 220px at 100% 0%,rgba(143,211,244,.25),transparent 70%),linear-gradient(150deg,#123a52,#1d5f80 60%,#2a7fa8)}
+:root[data-theme=dark] .hd{background:radial-gradient(420px 220px at 100% 0%,rgba(143,211,244,.14),transparent 70%),linear-gradient(150deg,#0b2433,#123d55 60%,#185372)}
+.ord{border-left:5px solid var(--j)}.ord.late{border-left-color:var(--bad)}.ord.today{border-left-color:var(--gold)}
+.ordh{display:flex;gap:10px;align-items:flex-start}.ordh .oi{font-size:30px;line-height:1}.ordh h3{margin:0}.ordh .mut{font-size:13px}
+.pcs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.pc{font-size:12px;padding:3px 8px;border-radius:8px;background:var(--soft);border:1px solid var(--line)}.pc.cut{background:light-dark(#e3f6ec,#123a29);border-color:light-dark(#9fdcbc,#1f6b49)}
+.quote{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}.quote button{display:flex;flex-direction:column;align-items:center;line-height:1.2;padding:8px 4px;min-height:60px;font-size:13px}.quote b{font-size:16px}.quote small{opacity:.85;font-size:11.5px}
+.board{display:block;width:100%;height:auto;border-radius:12px;touch-action:manipulation;background:light-dark(#e8f4fa,#0c1c26)}
+.palette{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.palette button{min-height:40px;padding:4px 10px;font-size:13px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);box-shadow:none}
+.palette button.on{background:#2a7fa8;color:#fff;border-color:#2a7fa8}
+.srcs{display:flex;flex-direction:column;gap:6px}.srcs button{text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--line);box-shadow:none;font-weight:500}.srcs button.on{border-color:#2a7fa8;box-shadow:0 0 0 2px #2a7fa8 inset}
+.cg{position:relative;height:64px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,light-dark(#cfe9f7,#163447),light-dark(#a9d6ee,#10293a));margin-top:8px;box-shadow:inset 0 0 0 1px var(--line)}
+.cz{position:absolute;top:0;bottom:0;background:rgba(80,220,150,.45);border-left:2px solid #2fbf7f;border-right:2px solid #2fbf7f}
+.cm{position:absolute;top:-4px;bottom:-4px;width:6px;margin-left:-3px;background:#fff;border-radius:3px;box-shadow:0 0 10px rgba(255,255,255,.9),0 0 0 1px rgba(0,0,0,.3)}
+.cres{min-height:28px;font-size:20px;margin-top:8px;letter-spacing:2px}
+.hint{background:light-dark(#fff8e1,#2a2412);border:1px solid light-dark(#f2dfb0,#4a3f1c);color:light-dark(#6b5212,#f3d27a);border-radius:14px;padding:10px 12px;font-size:14px;margin:10px 0}
+.tool{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.tool:last-child{border-bottom:0}.tool .ti{font-size:26px}.tool div{flex:1}.tool button{flex:none}
+.badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:var(--acc);color:#fff;font-size:12px;margin-left:4px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast"></div>
+<script src="comun.js"></script>
+<script>
+// =================== Vidriería ===================
+const SAVE='of_vid_save',DPM=12,SW=180,SH=240,U=10;
+const DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const GL={claro4:{n:'Claro 4 mm',c:420,col:'#8fd3f4'},claro6:{n:'Claro 6 mm',c:640,col:'#58b4de'},bronce:{n:'Bronce 4 mm',c:540,col:'#d4a373'},espejo:{n:'Espejo 4 mm',c:590,col:'#c9d6df'}};
+const TEMPL_M2=380;
+const CLIENTES=['Doña Marta','Don Julio','Licda. Paola','Hotel Las Flores','Seño Rosa','Ing. Méndez','Comedor La Bendición','Don Beto','Farmacia San José','Familia López','Arq. Castillo','Tienda El Ahorro','Doña Chepita','Colegio Belén','Pollos Don Neto','Clínica Dental Sonrisa'];
+const P=(a,b)=>({w:a*U,h:b*U,cut:false});
+const T={
+ urg:{n:'Reposición urgente',ic:'🔨',rep:0,w:1.1,gen:()=>({g:'claro4',pcs:[P(rint(3,8),rint(3,10))],h:1,ex:20,days:1,mult:1.5,inst:1})},
+ esp:{n:'Espejo de baño',ic:'🪞',rep:0,w:2,pul:1,gen:()=>({g:'espejo',pcs:[P(rint(4,9),rint(5,12))],h:1.5,ex:40,days:rint(2,3)})},
+ mesa:{n:'Vidrio para mesa',ic:'🍽️',rep:0,w:1.5,pul:1,gen:()=>({g:'claro6',pcs:[P(rint(6,12),rint(6,18))],h:1.5,ex:0,days:rint(2,4)})},
+ rep:{n:'Repisas',ic:'📚',rep:0,w:1.3,pul:1,gen:()=>{const n=rint(2,4),a=rint(2,3),b=rint(5,9);return{g:'claro6',pcs:Array.from({length:n},()=>P(a,b)),h:2,ex:30*n,days:rint(2,4)}}},
+ vent:{n:'Ventana corrediza',ic:'🪟',rep:0,w:2.2,gen:()=>{const W=rint(10,20),H=rint(8,14),hw=Math.ceil(W/2)+1;return{g:Math.random()<.3?'bronce':'claro4',pcs:[P(hw,H-1),P(hw,H-1)],h:4,ex:(W+H)*12,days:rint(3,5),inst:1}}},
+ vit:{n:'Vitrina para tienda',ic:'🏪',rep:55,w:1.2,gen:()=>{const W=rint(8,15),H=rint(6,10),D=rint(3,5);return{g:'claro6',pcs:[P(W,H),P(D,H),P(D,H),P(W,D),P(W,D)],h:6,ex:350,days:rint(4,6),inst:1}}},
+ pta:{n:'Puerta de baño templada',ic:'🚿',rep:60,w:1,gen:()=>({g:'templado',pcs:[P(rint(6,9),rint(18,19))],h:3,ex:450,days:rint(5,7),inst:1})},
+ fach:{n:'Fachada de local',ic:'🏬',rep:68,w:.8,gen:()=>{const n=rint(3,4);return{g:'claro6',pcs:Array.from({length:n},()=>P(rint(9,12),rint(18,22))),h:8,ex:900,days:rint(5,7),inst:1}}}};
+const TOOLS={
+ cortadora:{n:'Cortadora profesional',ic:'🔪',c:2500,d:'Zona de corte más ancha y cada corte toma menos tiempo.'},
+ pulidora:{n:'Pulidora de cantos',ic:'⚙️',c:2000,d:'Espejos, mesas y repisas necesitan 40% menos horas.'},
+ rotulo:{n:'Rótulo y página de Facebook',ic:'📣',c:1000,d:'+1 cliente nuevo cada día.'},
+ ayudante:{n:'Contratar ayudante',ic:'👷',c:0,mes:1600,d:'+5 horas de trabajo cada día. Sueldo Q1,600 al mes.'},
+ pickup:{n:'Pickup usado',ic:'🛻',c:12000,mes:200,d:'Instalaciones 1 hora más rápidas y +1 cliente al día. Gasolina Q200 al mes.'}};
+
+let S=null,tab='ped',cut=null,cutSrc=null,sel=null;
+const mon=()=>Math.floor((S.day-1)/DPM)+1,dom=()=>(S.day-1)%DPM+1,pf=()=>Math.pow(1.04,mon()-1);
+const hrsMax=()=>9+(S.tools.ayudante?5:0);
+const rent=m=>Math.round(750*Math.pow(1.18,(m||mon())-1)/10)*10;
+const monthCosts=()=>{const c=[['Renta del local',rent()],['Luz y agua',130]];if(S.tools.ayudante)c.push(['Sueldo del ayudante',TOOLS.ayudante.mes]);if(S.tools.pickup)c.push(['Gasolina del pickup',TOOLS.pickup.mes]);return c};
+const cutT=()=>S.tools.cortadora?.15:.25;
+const h1=n=>(Math.round(n*100)/100).toString().replace('.',',')+' h';
+const area=p=>p.w*p.h/1e4;
+const save=()=>{if(S)Store.set(SAVE,S)};
+function log(t){S.log.unshift({d:S.day,t});if(S.log.length>60)S.log.length=60}
+
+function newGame(name){S={v:1,name:name||'La Transparencia',day:1,cash:3000,rep:45,hrs:9,stock:{claro4:1,claro6:1,bronce:0,espejo:1},ret:[],req:[],ord:[],tools:{},ms:{in:0,out:0},tot:{gan:0,done:0,late:0,broken:0,cuts:0,use:0,sheets:0},log:[],seq:1,tut:0};genRequests();save()}
+
+// ---------- precios ----------
+function priceOf(o){const a=o.pcs.reduce((x,p)=>x+area(p),0);const mat=o.g==='templado'?a*TEMPL_M2*pf():a/(SW*SH/1e4)*GL[o.g].c*pf()*1.25;return{mat,fair:Math.round(((mat+o.ex*pf())*1.15+o.h*32*pf())*(o.mult||1)/5)*5}}
+function quoteOpts(o){const f=o.fair,r=S.rep;return[['Bajo',Math.round(f*.9/5)*5,.95],['Justo',f,clamp(.45+(r-50)/100,.25,.75)],['Alto',Math.round(f*1.18/5)*5,clamp(.18+(r-50)/120,.06,.42)]]}
+
+// ---------- solicitudes ----------
+function genRequests(){const m=mon();let n=2+Math.floor((S.rep-40)/20)+(S.tools.rotulo?1:0)+(S.tools.pickup?1:0)+rint(-1,1);n=clamp(n,1,6);S.req=[];
+ const pool=Object.entries(T).filter(([k,t])=>S.rep>=t.rep);
+ for(let i=0;i<n;i++){let tot=pool.reduce((a,[,t])=>a+t.w,0),x=Math.random()*tot,key=pool[0][0];for(const[k,t]of pool){x-=t.w;if(x<=0){key=k;break}}
+  const t=T[key],o=t.gen();let h=o.h;if(t.pul&&S.tools.pulidora)h*=.6;if(o.inst&&S.tools.pickup)h=Math.max(.5,h-1);
+  const r={id:S.seq++,t:key,n:t.n,ic:t.ic,cl:pick(CLIENTES),g:o.g,pcs:o.pcs,h:Math.round(h*4)/4,ex:Math.round(o.ex),days:Math.max(1,o.days-(m>=4?1:0)),mult:o.mult||1,inst:!!o.inst};
+  Object.assign(r,priceOf(r));S.req.push(r)}}
+function answer(id,k){const r=S.req.find(x=>x.id===id);if(!r)return;S.req=S.req.filter(x=>x!==r);if(k<0){save();render();return}
+ const [lbl,price,p]=quoteOpts(r)[k];
+ if(Math.random()>p){toast(`${r.cl} dijo que lo va a pensar… y se fue a otra vidriería.`);SFX.soft();save();render();return}
+ const ant=Math.round(price*.5),ex=Math.round(r.ex*pf()),fab=r.g==='templado'?Math.round(r.mat):0;
+ const o={id:r.id,t:r.t,n:r.n,ic:r.ic,cl:r.cl,g:r.g,pcs:r.pcs,h:r.h,hd:0,due:S.day+r.days,price,paid:ant,inst:r.inst};
+ if(fab)o.fab=S.day+3;
+ S.cash+=ant-ex-fab;S.ms.in+=ant;S.ms.out+=ex+fab;S.ord.push(o);
+ log(`🤝 ${r.cl} aceptó: ${r.n} por ${fmt(price)}. Anticipo ${fmt(ant)}${ex?`, materiales ${fmt(ex)}`:''}${fab?`, templado a fábrica ${fmt(fab)}`:''}.`);
+ toast(`🤝 ¡Trato! Te dieron ${fmt(ant)} de anticipo`);SFX.coin();save();render()}
+
+// ---------- pedidos ----------
+const allCut=o=>o.pcs.every(p=>p.cut);
+const ready=o=>allCut(o)&&o.hd>=o.h-1e-9;
+function work(id,all){const o=S.ord.find(x=>x.id===id);if(!o||!allCut(o))return;const need=o.h-o.hd;const h=Math.min(S.hrs,all?need:Math.min(1,need));if(h<=0)return toast('Ya no te quedan horas hoy.');o.hd+=h;S.hrs-=h;SFX.tick();if(ready(o))toast('✅ ¡Listo para entregar!');save();render()}
+function deliver(id){const o=S.ord.find(x=>x.id===id);if(!o||!ready(o))return;const late=Math.max(0,S.day-o.due),pen=Math.round(o.price*.1*late),pay=o.price-o.paid-pen;
+ S.cash+=pay;S.ms.in+=pay;S.tot.gan+=o.price-pen;S.tot.done++;if(late)S.tot.late++;
+ const dr=late?-4*late:Math.max(1,Math.round((100-S.rep)/25))+(o.due-S.day>=1?1:0);S.rep=clamp(S.rep+dr,0,100);S.ord=S.ord.filter(x=>x!==o);
+ log(`📦 Entregaste ${o.n} a ${o.cl}: cobraste ${fmt(pay)}${pen?` (descuento por atraso ${fmt(pen)})`:''}. Reputación ${dr>0?'+':''}${dr}.`);
+ toast(late?`Entregado con ${late} día${late>1?'s':''} de atraso: ${fmt(pay)}`:`📦 ¡Entregado a tiempo! +${fmt(pay)} · ⭐ +${dr}`);(late?SFX.soft:SFX.coin)();save();render()}
+
+// ---------- taller ----------
+function piecesFor(g){const out=[];for(const o of S.ord)o.pcs.forEach((p,i)=>{if(!p.cut&&o.g===g)out.push({o,i,p})});return out}
+function startCut(g,src){const R=src==='new'?{w:SW,h:SH}:S.ret.find(r=>r.id===src);if(!R)return;cut={g,src,W:R.w,H:R.h,placed:[]};const f=piecesFor(g)[0];sel=f?{oid:f.o.id,i:f.i,rot:false}:null;render()}
+const isPlaced=(oid,i)=>cut&&cut.placed.some(x=>x.oid===oid&&x.i===i);
+function boardTap(ev){if(!cut)return;const svg=ev.currentTarget,b=svg.getBoundingClientRect();const x=(ev.clientX-b.left)/b.width*cut.W,y=(ev.clientY-b.top)/b.height*cut.H;
+ const hit=cut.placed.findIndex(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h);if(hit>=0){cut.placed.splice(hit,1);SFX.soft();render();return}
+ if(!sel)return toast('Primero elige una pieza de abajo.');
+ const o=S.ord.find(z=>z.id===sel.oid),p=o.pcs[sel.i],w=sel.rot?p.h:p.w,h=sel.rot?p.w:p.h;
+ if(w>cut.W||h>cut.H)return toast('Esa pieza no cabe en este vidrio. Prueba girarla.');
+ const px=clamp(Math.floor(x/U)*U,0,cut.W-w),py=clamp(Math.floor(y/U)*U,0,cut.H-h);
+ if(cut.placed.some(q=>px<q.x+q.w&&px+w>q.x&&py<q.y+q.h&&py+h>q.y))return toast('Se encima con otra pieza.');
+ cut.placed.push({oid:sel.oid,i:sel.i,x:px,y:py,w,h});SFX.tick();
+ const next=piecesFor(cut.g).find(z=>!isPlaced(z.o.id,z.i));sel=next?{oid:next.o.id,i:next.i,rot:false}:null;render()}
+function freeRects(W,H,occ){const gw=W/U,gh=H/U,out=[];const g=[];for(let y=0;y<gh;y++){g.push(new Array(gw).fill(0))}
+ for(const q of occ)for(let y=q.y/U;y<(q.y+q.h)/U;y++)for(let x=q.x/U;x<(q.x+q.w)/U;x++)g[y][x]=1;
+ for(let k=0;k<3;k++){const ps=[];for(let y=0;y<=gh;y++){ps.push(new Array(gw+1).fill(0))}for(let y=0;y<gh;y++)for(let x=0;x<gw;x++)ps[y+1][x+1]=g[y][x]+ps[y][x+1]+ps[y+1][x]-ps[y][x];
+  let best=null,ba=0;for(let y1=0;y1<gh;y1++)for(let x1=0;x1<gw;x1++){if(g[y1][x1])continue;for(let y2=y1+1;y2<=gh;y2++){if(g[y2-1][x1])break;for(let x2=x1+1;x2<=gw;x2++){const s=ps[y2][x2]-ps[y1][x2]-ps[y2][x1]+ps[y1][x1];if(s)break;const a=(x2-x1)*(y2-y1);if(a>ba&&x2-x1>=2&&y2-y1>=2){ba=a;best=[x1,y1,x2,y2]}}}}
+  if(!best||ba<12)break;const[x1,y1,x2,y2]=best;for(let y=y1;y<y2;y++)for(let x=x1;x<x2;x++)g[y][x]=1;out.push({w:(x2-x1)*U,h:(y2-y1)*U})}
+ return out}
+function doCut(){if(!cut||!cut.placed.length)return toast('Pon al menos una pieza en el vidrio.');const need=cut.placed.length*cutT();if(S.hrs+1e-9<need)return toast(`Necesitas ${h1(need)} y te quedan ${h1(S.hrs)} hoy.`);
+ if(cut.src==='new'&&S.stock[cut.g]<1)return toast('No tienes láminas de ese vidrio.');
+ cutGame(cut.placed,res=>{const c=cut;S.hrs-=need;
+  if(c.src==='new'){S.stock[c.g]--;S.tot.sheets++}else S.ret=S.ret.filter(r=>r.id!==c.src);
+  let ok=0,br=0,used=0;c.placed.forEach((q,k)=>{if(res[k]){const o=S.ord.find(z=>z.id===q.oid);if(o){o.pcs[q.i].cut=true}ok++;used+=q.w*q.h}else br++});
+  const rs=freeRects(c.W,c.H,c.placed);let keep=0;for(const r of rs){S.ret.push({id:'r'+S.seq++,g:c.g,w:r.w,h:r.h});keep+=r.w*r.h}
+  S.ret.sort((a,b)=>b.w*b.h-a.w*a.h);if(S.ret.length>10)S.ret.length=10;
+  const tot=c.W*c.H,eff=used/Math.max(1,tot-keep);S.tot.cuts+=ok;S.tot.broken+=br;S.tot.use=S.tot.use?S.tot.use*.7+eff*.3:eff;
+  const stars=eff>=.9?'⭐⭐⭐':eff>=.75?'⭐⭐':eff>=.55?'⭐':'';
+  cut=null;sel=null;save();render();
+  showModal({title:br?`Cortaste ${ok} de ${ok+br}`:'¡Cortes limpios!',html:`<p>${br?`💥 Se ${br>1?'quebraron':'quebró'} ${br} pieza${br>1?'s':''}: tendrás que cortarla${br>1?'s':''} otra vez.`:'✅ Todas las piezas salieron bien.'}</p>
+   <div class="kv"><span>Aprovechamiento del vidrio</span><b>${Math.round(eff*100)}% ${stars}</b></div>${rs.length?`<div class="kv"><span>Retazos guardados</span><b>${rs.map(r=>r.w+'×'+r.h).join(', ')}</b></div>`:'<div class="kv"><span>Retazos</span><b>ninguno útil</b></div>'}
+   <p class="mut" style="margin-top:8px">Acomoda las piezas juntas y en una esquina: así queda un retazo grande que puedes usar después.</p>`,buttons:[['Seguir',null]]});
+  if(!br&&eff>=.75)SFX.win()})}
+function cutGame(list,done){let i=0,res=[],pos=0,dir=1,zc=.5,raf=0,last=0,busy=false;
+ const sp=clamp(.8+.07*(mon()-1),.8,1.6),zw=S.tools.cortadora?.32:.24;const nz=()=>{zc=rnd(.1+zw/2,.9-zw/2)};nz();
+ const loop=t=>{if(last){pos+=dir*sp*(t-last)/1000*1.4;if(pos>1){pos=2-pos;dir=-1}if(pos<0){pos=-pos;dir=1}}last=t;const m=$('cm');if(m)m.style.left=pos*100+'%';raf=requestAnimationFrame(loop)};
+ const hit=()=>{if(busy)return;busy=true;const ok=Math.abs(pos-zc)<=zw/2+.035;res.push(ok);(ok?SFX.ok:SFX.bad)();drawModal();
+  setTimeout(()=>{i++;if(i<list.length){nz();busy=false;drawModal()}else{cancelAnimationFrame(raf);closeModal();done(res)}},500)};
+ showModal({title:'✂️ Mesa de corte',locked:true,html:()=>{const q=list[Math.min(i,list.length-1)];return `<p class="mut" style="margin:0">Corte ${Math.min(i+1,list.length)} de ${list.length}: pieza <b>${q.w}×${q.h} cm</b>.<br>Toca <b>¡Cortar!</b> cuando la cuchilla pase por la zona verde.</p><div class="cg"><div class="cz" style="left:${(zc-zw/2)*100}%;width:${zw*100}%"></div><div class="cm" id="cm" style="left:${pos*100}%"></div></div><div class="cres">${res.map(r=>r?'✅':'💥').join(' ')}</div><button id="cutb" style="width:100%;min-height:64px;font-size:21px;margin-top:6px">✂️ ¡Cortar!</button>`},
+  onDraw:el=>{const b=el.querySelector('#cutb');if(b)b.onclick=hit}});raf=requestAnimationFrame(loop)}
+
+// ---------- fin del día / mes ----------
+function endDay(){const wasEnd=dom()===DPM;S.req=[];
+ if(wasEnd&&!monthEnd())return;
+ S.day++;S.hrs=hrsMax();
+ for(const o of [...S.ord]){if(o.fab&&o.fab<=S.day&&!allCut(o)){o.pcs.forEach(p=>p.cut=true);log(`🚚 Llegó de la fábrica el templado de ${o.cl}.`)}
+  if(S.day>o.due+3){S.ord=S.ord.filter(x=>x!==o);S.cash-=o.paid;S.ms.out+=o.paid;S.rep=clamp(S.rep-10,0,100);log(`😠 ${o.cl} canceló ${o.n} por el atraso: le devolviste ${fmt(o.paid)}. Reputación −10.`);toast(`😠 ${o.cl} canceló su pedido y pidió su dinero`)}}
+ genRequests();tab='ped';save();render();window.scrollTo(0,0);
+ toast(`☀️ ${DIAS[(S.day-1)%6]}: ${S.req.length} cliente${S.req.length>1?'s':''} nuevo${S.req.length>1?'s':''}`)}
+function monthEnd(){const m=mon(),costs=monthCosts(),tot=costs.reduce((a,c)=>a+c[1],0);
+ if(S.cash<tot){gameOver(m,costs,tot);return false}
+ S.cash-=tot;S.ms.out+=tot;const net=S.ms.in-S.ms.out;
+ showModal({title:`📅 Fin del mes ${m}`,html:`${costs.map(c=>`<div class="kv"><span>${c[0]}</span><b class="neg">−${fmt(c[1])}</b></div>`).join('')}
+  <div class="kv"><span>Entró en el mes</span><b class="pos">${fmt(S.ms.in)}</b></div><div class="kv"><span>Salió en el mes</span><b class="neg">${fmt(S.ms.out)}</b></div><div class="kv"><span><b>Resultado</b></span><b class="${net>=0?'pos':'neg'}">${fmt(net)}</b></div>
+  <p class="mut" style="margin-top:10px">Sobreviviste ${m} mes${m>1?'es':''}. El próximo mes la renta sube a <b>${fmt(rent(m+1))}</b> y los clientes piden entregas más rápidas.</p>`,buttons:[['Seguir',null]]});
+ S.ms={in:0,out:0};SFX.win();confetti();return true}
+function gameOver(m,costs,tot){const rec={mes:m-1,gan:S.tot.gan,n:S.name};addRecord('vidrieria',rec,'gan');Store.del(SAVE);
+ showModal({title:'🔒 Cerraste la vidriería',locked:true,html:`<p>Al final del mes ${m} tenías ${fmt(S.cash)} y debías pagar ${fmt(tot)} de renta y gastos.</p>
+  <div class="kv"><span>Meses completos</span><b>${m-1}</b></div><div class="kv"><span>Total cobrado en trabajos</span><b>${fmt(S.tot.gan)}</b></div><div class="kv"><span>Pedidos entregados</span><b>${S.tot.done}</b></div><div class="kv"><span>Piezas quebradas</span><b>${S.tot.broken}</b></div><div class="kv"><span>Aprovechamiento promedio</span><b>${Math.round(S.tot.use*100)}%</b></div>
+  <h4 style="margin-top:14px">🏆 Tus mejores vidrierías</h4>${getRecords('vidrieria').map((r,i)=>`<div class="kv"><span>${i+1}. ${esc(r.n||'')} · ${r.mes} meses</span><b>${fmt(r.gan)}</b></div>`).join('')}`,
+  buttons:[['Jugar otra vez',()=>{S=null;render()}],['Menú de juegos',()=>location.href='index.html']]});SFX.bad();S=null}
+
+// ---------- tienda ----------
+function buy(g,n){const c=Math.round(GL[g].c*pf())*n;if(S.cash<c)return toast('No te alcanza el efectivo.');S.cash-=c;S.ms.out+=c;S.stock[g]+=n;SFX.coin();toast(`Compraste ${n} lámina${n>1?'s':''} de ${GL[g].n}`);save();render()}
+function buyTool(k){const t=TOOLS[k];if(S.tools[k])return;if(S.cash<t.c)return toast('No te alcanza el efectivo.');S.cash-=t.c;S.ms.out+=t.c;S.tools[k]=true;if(k==='ayudante')S.hrs+=5;log(`${t.ic} ${t.n}.`);SFX.win();toast(`${t.ic} ¡${t.n}!`);save();render()}
+
+// ---------- vistas ----------
+function render(){const app=$('app');if(!S){app.innerHTML=startHTML();$('ft')&&$('ft').remove();return}
+ const nreq=S.req.length,hp=S.hrs/hrsMax()*100;
+ let h=`<div class="hd"><button class="gear" onclick="settings()" aria-label="Ajustes">⚙️</button><div class="row"><small>🪟 Vidrios ${esc(S.name)}</small><small>Mes ${mon()} · ${DIAS[(S.day-1)%6]} ${dom()}/${DPM}</small></div>
+  <div class="big">${fmt(S.cash)}</div><small>Renta de fin de mes: ${fmt(monthCosts().reduce((a,c)=>a+c[1],0))} · faltan ${DPM-dom()} días</small>
+  <div class="stats"><div>⭐ Reputación<b>${Math.round(S.rep)}</b><div class="bar"><i style="width:${S.rep}%"></i></div></div><div>⏱️ Horas hoy<b>${h1(S.hrs)}</b><div class="bar"><i style="width:${hp}%"></i></div></div><div>📋 Pedidos<b>${S.ord.length}</b><small>${S.tot.done} entregados</small></div></div></div>
+  <nav class="tabs">${[['ped',`📋 Pedidos${nreq?`<span class="badge">${nreq}</span>`:''}`],['tal','✂️ Taller'],['bod','📦 Bodega'],['his','📜 Historial']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${n}</button>`).join('')}</nav>`;
+ h+={ped:vPed,tal:vTal,bod:vBod,his:vHis}[tab]();
+ app.innerHTML=h;
+ const bd=$('board');if(bd)bd.addEventListener('click',boardTap);
+ if(!$('ft')){const f=document.createElement('div');f.className='ft';f.id='ft';document.body.appendChild(f)}
+ $('ft').innerHTML=`<div class="in"><button onclick="closeDay()">Cerrar el día ▶</button></div>`;
+ if(!S.tut){S.tut=1;save();help()}}
+function go(t){tab=t;window.scrollTo(0,0);render()}
+function dueChip(o){const d=o.due-S.day;return d<0?`<span class="chip warn">Atrasado ${-d} día${d<-1?'s':''}</span>`:d===0?'<span class="chip gold">Entrega hoy</span>':d===1?'<span class="chip gold">Entrega mañana</span>':`<span class="chip">Entrega en ${d} días</span>`}
+const pcsHTML=o=>`<div class="pcs">${o.pcs.map(p=>`<span class="pc${p.cut?' cut':''}">${p.cut?'✅ ':''}${p.w}×${p.h}</span>`).join('')}</div>`;
+const glName=g=>g==='templado'?'Templado 10 mm (de fábrica)':GL[g].n;
+function vPed(){let h='';
+ if(S.day===1&&!S.ord.length)h+=`<div class="hint">💡 Empieza aceptando 1 o 2 pedidos sencillos. Con el anticipo compras vidrio, cortas las piezas en el Taller, trabajas las horas y entregas.</div>`;
+ h+=`<div class="card"><h3>🔔 Clientes de hoy</h3>${S.req.length?'':'<p class="mut">Ya atendiste a todos. Mañana llegan más.</p>'}`;
+ for(const r of S.req){const q=quoteOpts(r);h+=`<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="ordh"><span class="oi">${r.ic}</span><div><h3>${r.n}</h3><div class="mut">${esc(r.cl)} · ${glName(r.g)} · ${h1(r.h)} de trabajo${r.inst?' (incluye instalar)':''}</div></div></div>
+  ${pcsHTML(r)}<span class="chip">Entrega en ${r.days} día${r.days>1?'s':''}</span>${r.g==='templado'?'<span class="chip gold">La fábrica tarda 3 días</span>':''}${r.mult>1?'<span class="chip gold">Urgente: paga más</span>':''}
+  <div class="quote">${q.map(([l,p,pr],k)=>`<button class="${k===1?'':'sec'}" onclick="answer(${r.id},${k})"><small>${l}</small><b>${fmt(p)}</b><small>${Math.round(pr*100)}% acepta</small></button>`).join('')}</div>
+  <div class="btns"><button class="sec" onclick="answer(${r.id},-1)" style="min-height:36px;font-size:13px">No me interesa</button></div></div>`}
+ h+='</div>';
+ h+=`<div class="card"><h3>🛠️ Trabajos en proceso</h3>${S.ord.length?'':'<p class="mut">No tienes trabajos. Acepta pedidos arriba.</p>'}`;
+ for(const o of [...S.ord].sort((a,b)=>a.due-b.due)){const d=o.due-S.day,ac=allCut(o),rd=ready(o),nc=o.pcs.filter(p=>p.cut).length;
+  h+=`<div class="card ord${d<0?' late':d<=1?' today':''}" style="box-shadow:none;margin:10px 0"><div class="ordh"><span class="oi">${o.ic}</span><div style="flex:1"><h3>${o.n}</h3><div class="mut">${esc(o.cl)} · ${glName(o.g)} · cobras ${fmt(o.price-o.paid)} al entregar</div></div></div>
+  ${dueChip(o)}${pcsHTML(o)}
+  <div class="kv"><span>Piezas cortadas</span><b>${o.fab&&!ac?`🚚 llega ${o.fab-S.day>0?`en ${o.fab-S.day} día${o.fab-S.day>1?'s':''}`:'hoy'}`:`${nc}/${o.pcs.length}`}</b></div><div class="kv"><span>Horas de trabajo</span><b>${h1(o.hd)} / ${h1(o.h)}</b></div><div class="meter"><i style="width:${o.hd/o.h*100}%"></i></div>
+  <div class="btns">${rd?`<button class="gold" onclick="deliver(${o.id})">📦 Entregar y cobrar</button>`:ac?`<button onclick="work(${o.id},false)" ${S.hrs<=0?'disabled':''}>Trabajar 1 h</button><button class="sec" onclick="work(${o.id},true)" ${S.hrs<=0?'disabled':''}>Todo lo que alcance</button>`:o.fab?'':`<button onclick="toTaller('${o.g}')">✂️ Ir a cortar</button>`}</div></div>`}
+ return h+'</div>'}
+function toTaller(g){tab='tal';cut=null;cutSrc=g;window.scrollTo(0,0);render()}
+function vTal(){let h='';
+ if(!cut){const gs=Object.keys(GL);const g=cutSrc&&GL[cutSrc]?cutSrc:gs.find(k=>piecesFor(k).length)||'claro4';cutSrc=g;
+  h+=`<div class="card"><h3>✂️ Mesa de corte</h3><p class="mut">Elige el tipo de vidrio y de dónde vas a cortar. Puedes juntar piezas de varios pedidos en la misma lámina.</p>
+  <div class="seg">${gs.map(k=>{const n=piecesFor(k).length;return `<button class="${g===k?'on':''}" onclick="cutSrc='${k}';render()">${GL[k].n}${n?` · ${n}`:''}</button>`}).join('')}</div>
+  <h4>Piezas por cortar en ${GL[g].n}</h4>${piecesFor(g).length?`<div class="pcs">${piecesFor(g).map(z=>`<span class="pc">${z.o.ic} ${z.p.w}×${z.p.h}</span>`).join('')}</div>`:'<p class="mut">No tienes piezas pendientes de este vidrio.</p>'}
+  <h4>Material</h4><div class="srcs"><button ${S.stock[g]<1?'disabled':''} onclick="startCut('${g}','new')">🟦 Lámina nueva ${SW}×${SH} cm · tienes ${S.stock[g]}</button>
+  ${S.ret.filter(r=>r.g===g).map(r=>`<button onclick="startCut('${g}','${r.id}')">🔹 Retazo ${r.w}×${r.h} cm</button>`).join('')}</div>
+  ${S.stock[g]<1&&!S.ret.some(r=>r.g===g)?`<div class="hint">No tienes ${GL[g].n}. Cómpralo en <b>Bodega</b>.</div>`:''}</div>`;return h}
+ const pcs=piecesFor(cut.g),need=cut.placed.length*cutT();
+ h+=`<div class="card"><h3>${cut.src==='new'?'Lámina nueva':'Retazo'} · ${GL[cut.g].n} · ${cut.W}×${cut.H} cm</h3><p class="mut">Toca una pieza abajo y luego toca el vidrio donde quieres ponerla (queda en esa esquina). Toca una pieza ya puesta para quitarla.</p>
+  <svg id="board" class="board" viewBox="0 0 ${cut.W} ${cut.H}" style="aspect-ratio:${cut.W}/${cut.H}">
+  <rect x="0" y="0" width="${cut.W}" height="${cut.H}" fill="${GL[cut.g].col}" fill-opacity=".22" stroke="${GL[cut.g].col}" stroke-width="1.5"/>
+  ${Array.from({length:cut.W/U-1},(_,i)=>`<line x1="${(i+1)*U}" y1="0" x2="${(i+1)*U}" y2="${cut.H}" stroke="currentColor" stroke-opacity=".12" stroke-width=".4"/>`).join('')}
+  ${Array.from({length:cut.H/U-1},(_,i)=>`<line x1="0" y1="${(i+1)*U}" x2="${cut.W}" y2="${(i+1)*U}" stroke="currentColor" stroke-opacity=".12" stroke-width=".4"/>`).join('')}
+  ${cut.placed.map(q=>{const o=S.ord.find(z=>z.id===q.oid);return `<g><rect x="${q.x+.6}" y="${q.y+.6}" width="${q.w-1.2}" height="${q.h-1.2}" rx="1.5" fill="${GL[cut.g].col}" fill-opacity=".9" stroke="#0b3a52" stroke-width="1"/><text x="${q.x+q.w/2}" y="${q.y+q.h/2}" text-anchor="middle" dominant-baseline="middle" font-size="${Math.min(11,q.w/5,q.h/2.2)}" font-weight="700" fill="#0b2a3a">${o?o.ic:''} ${q.w}×${q.h}</text></g>`}).join('')}
+  </svg>
+  <h4>Piezas de ${GL[cut.g].n}</h4><div class="palette">${pcs.map(z=>{const on=sel&&sel.oid===z.o.id&&sel.i===z.i,pl=isPlaced(z.o.id,z.i);return pl?'':`<button class="${on?'on':''}" onclick="sel={oid:${z.o.id},i:${z.i},rot:${on&&sel.rot}};render()">${z.o.ic} ${on&&sel.rot?`${z.p.h}×${z.p.w}`:`${z.p.w}×${z.p.h}`}</button>`}).join('')||'<span class="mut">Ya pusiste todas las piezas.</span>'}</div>
+  <div class="btns"><button class="sec" ${sel?'':'disabled'} onclick="sel.rot=!sel.rot;render()">↻ Girar pieza</button><button class="sec" onclick="cut.placed=[];render()">Quitar todo</button><button class="sec" onclick="cut=null;render()">Cambiar vidrio</button></div>
+  <div class="btns"><button onclick="doCut()" ${cut.placed.length?'':'disabled'} style="min-height:54px;font-size:17px">✂️ Cortar ${cut.placed.length} pieza${cut.placed.length===1?'':'s'} (${h1(need)})</button></div></div>`;
+ return h}
+function vBod(){const costs=monthCosts(),tot=costs.reduce((a,c)=>a+c[1],0);let h=`<div class="card"><h3>🟦 Láminas de vidrio (${SW}×${SH} cm)</h3>`;
+ for(const[g,G]of Object.entries(GL)){const c=Math.round(G.c*pf());h+=`<div class="tool"><span class="ti" style="color:${G.col}">▰</span><div><b>${G.n}</b><div class="mut">${fmt(c)} c/u · tienes ${S.stock[g]}${S.ret.filter(r=>r.g===g).length?` y ${S.ret.filter(r=>r.g===g).length} retazos`:''}</div></div><button class="sec" onclick="buy('${g}',1)">+1</button><button class="sec" onclick="buy('${g}',3)">+3</button></div>`}
+ h+=`<p class="mut">El vidrio templado no se corta aquí: se pide a la fábrica al aceptar el pedido.</p></div>`;
+ h+=`<div class="card"><h3>🧰 Mejoras del taller</h3>${Object.entries(TOOLS).map(([k,t])=>`<div class="tool"><span class="ti">${t.ic}</span><div><b>${t.n}</b><div class="mut">${t.d}</div></div>${S.tools[k]?'<span class="chip ok">Listo</span>':`<button onclick="buyTool('${k}')">${t.c?fmt(t.c):'Contratar'}</button>`}</div>`).join('')}</div>`;
+ h+=`<div class="card"><h3>📅 Este mes</h3><div class="kv"><span>Día</span><b>${dom()} de ${DPM}</b></div>${costs.map(c=>`<div class="kv"><span>${c[0]}</span><b>${fmt(c[1])}</b></div>`).join('')}<div class="kv"><span><b>A pagar el día ${DPM}</b></span><b>${fmt(tot)}</b></div><div class="kv"><span>Entró / salió en el mes</span><b>${fmt(S.ms.in)} / ${fmt(S.ms.out)}</b></div>
+  <p class="mut">Si el día ${DPM} no te alcanza para pagar, la vidriería cierra. Cada mes la renta sube 18%.</p></div>`;
+ return h}
+function vHis(){return `<div class="card"><h3>📜 Lo que ha pasado</h3>${S.log.length?S.log.map(l=>`<div class="kv" style="display:block"><span class="mut" style="font-size:12px">Mes ${Math.floor((l.d-1)/DPM)+1} · día ${(l.d-1)%DPM+1}</span><div>${l.t}</div></div>`).join(''):'<p class="mut">Aún nada.</p>'}</div>
+ <div class="card"><h3>📊 Tus números</h3><div class="kv"><span>Total cobrado en trabajos</span><b>${fmt(S.tot.gan)}</b></div><div class="kv"><span>Pedidos entregados</span><b>${S.tot.done} (${S.tot.late} tarde)</b></div><div class="kv"><span>Piezas cortadas / quebradas</span><b>${S.tot.cuts} / ${S.tot.broken}</b></div><div class="kv"><span>Aprovechamiento promedio</span><b>${Math.round((S.tot.use||0)*100)}%</b></div><div class="kv"><span>Láminas usadas</span><b>${S.tot.sheets}</b></div></div>`}
+function startHTML(){const rec=getRecords('vidrieria');return `<div class="start"><a class="back" href="index.html">← Oficios</a><br><span class="chip ok">🪟 Oficio: vidriero</span><h1>Vidriería</h1>
+ <p class="mut">Tienes un pequeño taller, Q3,000 y la renta que pagar a fin de mes. Cotiza pedidos, corta el vidrio sin desperdiciar, entrega a tiempo y haz crecer tu reputación. ¿Cuántos meses aguantas?</p>
+ <label class="mut" for="vn" style="display:block;margin:14px 0 4px;font-weight:600">Nombre de tu vidriería</label><input id="vn" maxlength="22" placeholder="La Transparencia">
+ <div class="btns"><button onclick="newGame((document.getElementById('vn').value||'').trim());render()" style="min-height:54px;font-size:18px">Abrir el taller</button><button class="sec" onclick="help()" style="flex:0 0 auto">❓ Cómo se juega</button></div>
+ <div class="card" style="margin-top:20px"><h3>🏆 Mejores vidrierías</h3>${rec.length?rec.map((r,i)=>`<div class="kv"><span>${i+1}. ${esc(r.n||'')} · ${r.mes} meses</span><b>${fmt(r.gan)}</b></div>`).join(''):'<p class="mut">Todavía no hay récords. ¡Sé el primero!</p>'}</div></div>`}
+function help(){showModal({title:'🪟 Cómo se juega',html:`<p><b>1. Cotiza.</b> Cada día llegan clientes. Elige precio bajo, justo o alto: más caro gana más, pero es más fácil que se vayan. Si aceptan, te dan 50% de anticipo.</p>
+ <p><b>2. Corta.</b> En el Taller pones las piezas sobre la lámina. Junta varias para desperdiciar menos: lo que sobra grande queda como retazo. Al cortar, toca cuando la cuchilla esté en la zona verde o la pieza se quiebra.</p>
+ <p><b>3. Trabaja y entrega.</b> Cada pedido necesita horas (pulir, armar, instalar). Tienes ${hrsMax()} horas al día. Entrega a tiempo para ganar reputación; si te atrasas te descuentan, y a los 3 días el cliente cancela.</p>
+ <p><b>4. Paga la renta.</b> Cada mes tiene ${DPM} días de trabajo. El último pagas renta, luz y sueldos. Si no te alcanza, cierras. Cada mes la renta sube y los clientes son más exigentes.</p>
+ <p class="mut">Con más reputación llegan más clientes y trabajos grandes: vitrinas, puertas templadas y fachadas.</p>`,buttons:[['¡Entendido!',null]]})}
+function settings(){openSettings(S?[['❓ Cómo se juega',help],['🆕 Empezar de nuevo',()=>confirmBox('¿Empezar de nuevo?','Se pierde esta vidriería.',()=>{Store.del(SAVE);S=null;render()})]]:[['❓ Cómo se juega',help]])}
+function closeDay(){const pend=S.req.length;if(pend)confirmBox('¿Cerrar el día?',`Tienes ${pend} cliente${pend>1?'s':''} sin atender: se irán.`,endDay);else endDay()}
+
+S=Store.get(SAVE,null);render();
+</script>
+</body>
+</html>

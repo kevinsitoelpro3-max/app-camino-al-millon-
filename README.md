@@ -1,6 +1,11 @@
-# Camino al Millón
+# Camino al Millón · Oficios
 
-Juego web (three.js) publicado con GitHub Pages e instalable como app.
+Colección de juegos de oficios publicada con GitHub Pages e instalable como app.
+
+- `index.html`: menú de juegos.
+- `vidrieria.html`: Vidriería (cotizar, cortar vidrio, entregar, pagar renta).
+- `clasico.html`: el juego original de hacerse millonario (three.js).
+- `comun.css` / `comun.js`: estilos, ajustes, ventanas, récords y actualizaciones compartidas.
 
 - **Jugar:** la dirección de GitHub Pages de este repositorio (`https://<usuario>.github.io/<repo>/`).
 - **APK de Android:** pestaña *Releases* → `CaminoAlMillon.apk`
@@ -10,7 +15,7 @@ Juego web (three.js) publicado con GitHub Pages e instalable como app.
 
 La APK solo abre la página de GitHub Pages. Para publicar un cambio del juego:
 
-1. Edita `index.html` (u otros archivos del juego).
+1. Edita los archivos del juego (si agregas uno nuevo, súmalo a `FILES` en `sw.js`).
 2. **Sube `VERSION` en `sw.js`** (`cam-2` → `cam-3`, …).
 3. Haz push a `main`. GitHub Pages publica en 1–2 minutos y los celulares
    reciben la versión nueva la próxima vez que abren el juego.

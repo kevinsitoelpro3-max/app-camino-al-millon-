@@ -24,6 +24,12 @@ const teamWorkers=()=>(S.emp||[]).filter(e=>ROLES[e.r].does.length);
 const hasRole=r=>(S.emp||[]).some(e=>e.r===r);
 function mkEmp(r,sk){const R=ROLES[r];return{id:S.seq++,n:pick(NOMBRES)+' '+pick(APELL),r,sk,sal:Math.round(R.base*(.8+.1*sk)/50)*50,xp:0,hrs:0,av:pick(['👨','👩','🧔','👱‍♀️','👨‍🦱','👩‍🦱','👴']),fr:pick(FRASES)}}
 function genCands(){const pool=Object.keys(ROLES).filter(k=>!(ROLES[k].mgr&&S.rep<45)&&!(k==='jproy'&&(S.lvl||1)<2));S.cands=Array.from({length:3},()=>{const r=pick(pool);return mkEmp(r,clamp(rint(1,3)+(Math.random()<.25?2:0)+(S.rep>=75?1:0),1,5))});S.candDay=S.day}
+// Vacantes: publicas un anuncio para un puesto y en 2 días llegan candidatos de ese puesto.
+const VACANTE=300;
+function vacBlock(r){if(ROLES[r].mgr&&S.rep<45)return 'Necesitas reputación 45: con menos, ningún gerente quiere venir.';if(r==='jproy'&&(S.lvl||1)<2)return 'Los jefes de proyecto solo vienen a partir del local comercial.';if((S.vac||[]).some(v=>v.r===r))return 'Ya tienes publicada esa vacante.';return null}
+function postVacancy(r){if(!ROLES[r])return;const bl=vacBlock(r);if(bl)return toast(bl);if(S.cash<VACANTE)return toast('No te alcanza para el anuncio.');money(-VACANTE);S.vac=S.vac||[];S.vac.push({r,day:S.day+2});
+ log(`📢 Publicaste una vacante de ${ROLES[r].n.toLowerCase()} (${fmt(VACANTE)}). Los candidatos llegan en 2 días.`);SFX.coin();toast(`📢 Vacante publicada: llegan candidatos en 2 días`);save();render()}
+function vacDaily(){const out=[];for(const v of [...(S.vac||[])])if(v.day<=S.day){S.vac=S.vac.filter(x=>x!==v);const n=rint(2,3);for(let i=0;i<n;i++)S.cands.push(mkEmp(v.r,clamp(rint(1,4)+(S.rep>=75?1:0),1,5)));out.push(`📢 Llegaron ${n} candidatos para ${ROLES[v.r].n.toLowerCase()}: revísalos en Equipo`)}return out}
 const canDo=(e,k)=>ROLES[e.r].does.includes(k);
 function empQ(e,k){const R=ROLES[e.r];return Math.round(clamp(R.q[0]+(R.q[1]-R.q[0])*(e.sk-1)/4+rnd(-4,4),30,99))}
 function bestEmp(k,h){return teamWorkers().filter(e=>canDo(e,k)&&e.hrs+1e-9>=h).sort((a,b)=>b.sk-a.sk||b.hrs-a.hrs)[0]||null}
